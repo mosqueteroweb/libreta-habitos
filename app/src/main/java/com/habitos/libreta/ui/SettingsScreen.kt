@@ -89,7 +89,27 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
             ScreenHeader("Ajustes", onBack)
             Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 8.dp)) {
                 Section("Letra")
-                Text("Tamaño", style = MaterialTheme.typography.titleMedium)
+                Text("Tipo", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FontChoice.entries.forEach { font ->
+                        FilterChip(
+                            selected = look.font == font,
+                            onClick = { AppearanceStore.save(context, look.copy(font = font)) },
+                            // Cada opción se muestra con su propia letra para poder compararlas.
+                            label = {
+                                Text(
+                                    font.label,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = font.family(),
+                                        fontSize = MaterialTheme.typography.titleMedium.fontSize *
+                                            (font.sizeFactor / look.font.sizeFactor),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+                Text("Tamaño", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextSize.entries.forEach { size ->
                         FilterChip(

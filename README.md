@@ -14,4 +14,4 @@ JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew testDebugUnitTest assembleRelea
 
 La clave de firma está en `~/.config/habitos/` (creada una sola vez con `scripts/setup-signing.sh`). Envío por Telegram: `scripts/send-apk-telegram.sh -m "resumen"`. Versión: `scripts/bump-version.sh patch|minor`.
 
-Letra: Caveat (SIL Open Font License).
+Letras: Caveat y Atkinson Hyperlegible (SIL Open Font License).

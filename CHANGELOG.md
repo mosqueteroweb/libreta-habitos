@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.2.0 — 2026-11-29
+- Estadísticas (icono de barras arriba): días perfectos del mes; por hábito, racha actual y mejor racha, % del mes y % desde el principio; historial de las últimas 12 semanas que abre la semana al tocarla.
+- Ajustes → Letra → Tipo: Manuscrita, Muy legible (Atkinson Hyperlegible, pensada para baja visión) o Del móvil.
+- Las flechas y los iconos pasan a una fila propia encima del título.
+- Al volver de otra pantalla se sigue en la semana que se estaba viendo.
+
 ## 1.1.0 — 2026-11-29
 - Las ✓ son verdes; las ✗ siguen rojas.
 - La nota de la semana se escribe en negro.

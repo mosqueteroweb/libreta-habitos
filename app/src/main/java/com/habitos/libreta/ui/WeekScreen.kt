@@ -74,6 +74,7 @@ import com.habitos.libreta.data.weekStartOf
 import com.habitos.libreta.data.weekTitle
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.time.format.TextStyle as DateTextStyle
 import java.util.Locale
 
@@ -87,28 +88,28 @@ fun WeekScreen(
     store: Store,
     data: AppData,
     today: LocalDate,
+    initialWeek: LocalDate,
+    onWeekShown: (LocalDate) -> Unit,
+    onOpenStats: () -> Unit,
     onOpenHabits: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val currentWeek = weekStartOf(today)
-    val pager = rememberPagerState(initialPage = WEEKS_BACK) { WEEKS_BACK + 1 }
+    val startPage = (WEEKS_BACK - ChronoUnit.WEEKS.between(weekStartOf(initialWeek), currentWeek).toInt())
+        .coerceIn(0, WEEKS_BACK)
+    val pager = rememberPagerState(initialPage = startPage) { WEEKS_BACK + 1 }
     val scope = rememberCoroutineScope()
     fun weekAt(page: Int): LocalDate = currentWeek.minusWeeks((WEEKS_BACK - page).toLong())
     val shownWeek = weekAt(pager.currentPage)
+    LaunchedEffect(shownWeek) { onWeekShown(shownWeek) }
 
     GridPaper(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxWidth().height(16.dp)) { drawSpiral() }
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    weekTitle(shownWeek),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
                 IconButton(
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
                     enabled = pager.currentPage > 0,
@@ -117,9 +118,17 @@ fun WeekScreen(
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                     enabled = pager.currentPage < WEEKS_BACK,
                 ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Semana siguiente") }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onOpenStats) { Icon(StatsIcon, "Estadísticas") }
                 IconButton(onClick = onOpenHabits) { Icon(Icons.Filled.Edit, "Mis hábitos") }
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, "Ajustes") }
             }
+            Text(
+                weekTitle(shownWeek),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { heading() },
+            )
             if (pager.currentPage < WEEKS_BACK) {
                 TextButton(
                     onClick = { scope.launch { pager.animateScrollToPage(WEEKS_BACK) } },
@@ -256,7 +265,7 @@ private fun HabitTable(
                 val y = headerH + rowH * row
                 BasicText(
                     habit.name,
-                    style = TextStyle(fontFamily = Handwriting, color = Ink.blue, fontWeight = FontWeight.Bold),
+                    style = TextStyle(fontFamily = LocalAppFont.current, color = Ink.blue, fontWeight = FontWeight.Bold),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(minFontSize = scaledSp(15f), maxFontSize = scaledSp(26f)),
@@ -360,7 +369,7 @@ private fun WeekSummary(data: AppData, weekStart: LocalDate) {
 private fun WeekNote(store: Store, data: AppData, weekStart: LocalDate) {
     var text by remember(weekStart) { mutableStateOf(data.notes[weekStart].orEmpty()) }
     val style = TextStyle(
-        fontFamily = Handwriting, fontSize = scaledSp(26f), lineHeight = scaledSp(34f), color = Ink.black, fontWeight = LocalBodyWeight.current,
+        fontFamily = LocalAppFont.current, fontSize = scaledSp(26f), lineHeight = scaledSp(34f), color = Ink.black, fontWeight = LocalBodyWeight.current,
     )
     val lineHeightSp = scaledSp(34f)
     val lineHeight = with(LocalDensity.current) { lineHeightSp.toPx() }

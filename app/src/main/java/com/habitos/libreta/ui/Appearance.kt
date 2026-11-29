@@ -12,7 +12,21 @@ enum class TextSize(val label: String, val scale: Float) {
     XLARGE("Muy grande", 1.3f),
 }
 
-data class Appearance(val textSize: TextSize = TextSize.NORMAL, val bold: Boolean = true)
+/**
+ * Tipo de letra. [sizeFactor] iguala el tamaño visual: la manuscrita es pequeña para su tamaño
+ * nominal y las de imprenta, a ese mismo tamaño, se verían enormes.
+ */
+enum class FontChoice(val label: String, val sizeFactor: Float) {
+    HANDWRITTEN("Manuscrita", 1f),
+    LEGIBLE("Muy legible", 0.78f),
+    SYSTEM("Del móvil", 0.78f),
+}
+
+data class Appearance(
+    val textSize: TextSize = TextSize.NORMAL,
+    val bold: Boolean = true,
+    val font: FontChoice = FontChoice.HANDWRITTEN,
+)
 
 /** Ajustes de lectura (tamaño y negrita), guardados en el móvil. */
 object AppearanceStore {
@@ -26,6 +40,7 @@ object AppearanceStore {
             state.value = Appearance(
                 textSize = TextSize.entries.firstOrNull { it.name == p.getString("letra", null) } ?: TextSize.NORMAL,
                 bold = p.getBoolean("negrita", true),
+                font = FontChoice.entries.firstOrNull { it.name == p.getString("tipo", null) } ?: FontChoice.HANDWRITTEN,
             )
             loaded = true
         }
@@ -37,6 +52,7 @@ object AppearanceStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("letra", appearance.textSize.name)
             .putBoolean("negrita", appearance.bold)
+            .putString("tipo", appearance.font.name)
             .apply()
     }
 }

@@ -28,10 +28,11 @@ import com.habitos.libreta.ui.GridPaper
 import com.habitos.libreta.ui.HabitsScreen
 import com.habitos.libreta.ui.NotebookTheme
 import com.habitos.libreta.ui.SettingsScreen
+import com.habitos.libreta.ui.StatsScreen
 import com.habitos.libreta.ui.WeekScreen
 import java.time.LocalDate
 
-private enum class Screen { Week, Habits, Settings }
+private enum class Screen { Week, Stats, Habits, Settings }
 
 class MainActivity : ComponentActivity() {
     /** La fecha de hoy: se renueva al volver a la app y a medianoche. */
@@ -68,6 +69,8 @@ class MainActivity : ComponentActivity() {
             NotebookTheme(look) {
                 val data by store.data.collectAsState()
                 var screen by rememberSaveable { mutableStateOf(Screen.Week) }
+                // La semana que se estaba viendo, para volver a ella al salir de otra pantalla.
+                var viewedWeek by rememberSaveable { mutableStateOf(today) }
                 BackHandler(enabled = screen != Screen.Week) { screen = Screen.Week }
 
                 GridPaper(Modifier.fillMaxSize()) {
@@ -75,9 +78,19 @@ class MainActivity : ComponentActivity() {
                         when (screen) {
                             Screen.Week -> WeekScreen(
                                 store, data, today,
+                                initialWeek = viewedWeek,
+                                onWeekShown = { viewedWeek = it },
+                                onOpenStats = { screen = Screen.Stats },
                                 onOpenHabits = { screen = Screen.Habits },
                                 onOpenSettings = { screen = Screen.Settings },
                             )
+                            Screen.Stats -> StatsScreen(
+                                data, today,
+                                onOpenWeek = {
+                                    viewedWeek = it
+                                    screen = Screen.Week
+                                },
+                            ) { screen = Screen.Week }
                             Screen.Habits -> HabitsScreen(store, data) { screen = Screen.Week }
                             Screen.Settings -> SettingsScreen(store) { screen = Screen.Week }
                         }

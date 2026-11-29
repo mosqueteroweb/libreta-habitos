@@ -57,6 +57,20 @@ val Handwriting = FontFamily(
     caveat(FontWeight.Bold),
 )
 
+val Legible = FontFamily(
+    Font(R.font.atkinson_regular, FontWeight.Normal),
+    Font(R.font.atkinson_bold, FontWeight.Bold),
+)
+
+fun FontChoice.family(): FontFamily = when (this) {
+    FontChoice.HANDWRITTEN -> Handwriting
+    FontChoice.LEGIBLE -> Legible
+    FontChoice.SYSTEM -> FontFamily.Default
+}
+
+/** Tipo de letra elegido en Ajustes. */
+val LocalAppFont = staticCompositionLocalOf<FontFamily> { Handwriting }
+
 /** Grosor del texto corriente: negrita si está activada en Ajustes. */
 val LocalBodyWeight = staticCompositionLocalOf { FontWeight.Bold }
 
@@ -84,9 +98,9 @@ private val colors: ColorScheme = lightColorScheme(
     outline = Ink.grid,
 )
 
-private fun typography(body: FontWeight, scale: Float) = Typography().let { t ->
+private fun typography(family: FontFamily, body: FontWeight, scale: Float) = Typography().let { t ->
     fun TextStyle.hand(size: Int) =
-        copy(fontFamily = Handwriting, fontSize = (size * scale).sp, lineHeight = (size * scale * 1.15).sp, fontWeight = body)
+        copy(fontFamily = family, fontSize = (size * scale).sp, lineHeight = (size * scale * 1.15).sp, fontWeight = body)
     t.copy(
         headlineSmall = t.headlineSmall.hand(30),
         titleLarge = t.titleLarge.hand(28),
@@ -100,10 +114,12 @@ private fun typography(body: FontWeight, scale: Float) = Typography().let { t ->
 @Composable
 fun NotebookTheme(appearance: Appearance, content: @Composable () -> Unit) {
     val body = if (appearance.bold) FontWeight.Bold else FontWeight.Normal
-    val scale = appearance.textSize.scale
-    MaterialTheme(colorScheme = colors, typography = remember(body, scale) { typography(body, scale) }) {
+    val scale = appearance.textSize.scale * appearance.font.sizeFactor
+    val family = appearance.font.family()
+    MaterialTheme(colorScheme = colors, typography = remember(family, body, scale) { typography(family, body, scale) }) {
         CompositionLocalProvider(
             LocalContentColor provides Ink.blue,
+            LocalAppFont provides family,
             LocalBodyWeight provides body,
             LocalTextScale provides scale,
             content = content,
