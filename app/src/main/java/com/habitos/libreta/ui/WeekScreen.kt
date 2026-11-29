@@ -108,7 +108,6 @@ fun WeekScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f).semantics { heading() },
-                    maxLines = 2,
                 )
                 IconButton(
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
@@ -205,8 +204,9 @@ private fun HabitTable(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val nameW = (maxWidth * 0.32f).coerceIn(92.dp, 240.dp)
         val cellW = (maxWidth - nameW) / 7
-        val headerH = 64.dp
-        val rowH = cellW.coerceIn(48.dp, 72.dp)
+        val k = LocalTextScale.current
+        val headerH = with(LocalDensity.current) { scaledSp(58f).toDp() } + 8.dp
+        val rowH = cellW.coerceIn(48.dp * k, 72.dp * k)
         val tableH = headerH + rowH * habits.size
         val density = LocalDensity.current
         val perfect = days.map { data.isPerfectDay(it) }
@@ -259,7 +259,7 @@ private fun HabitTable(
                     style = TextStyle(fontFamily = Handwriting, color = Ink.blue, fontWeight = FontWeight.Bold),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 26.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = scaledSp(15f), maxFontSize = scaledSp(26f)),
                     modifier = Modifier
                         .offset(y = y)
                         .width(nameW)
@@ -296,7 +296,7 @@ private fun DayHeader(day: LocalDate, isToday: Boolean, isFuture: Boolean, modif
         Text(dayLetter(day), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Box(
             Modifier
-                .size(34.dp, 28.dp)
+                .size(34.dp * LocalTextScale.current, 30.dp * LocalTextScale.current)
                 .drawBehind { if (isToday) handCircle(day.toEpochDay().toInt()) },
             contentAlignment = Alignment.Center,
         ) {
@@ -359,10 +359,13 @@ private fun WeekSummary(data: AppData, weekStart: LocalDate) {
 @Composable
 private fun WeekNote(store: Store, data: AppData, weekStart: LocalDate) {
     var text by remember(weekStart) { mutableStateOf(data.notes[weekStart].orEmpty()) }
-    val style = TextStyle(fontFamily = Handwriting, fontSize = 26.sp, lineHeight = 34.sp, color = Ink.blue)
-    val lineHeight = with(LocalDensity.current) { 34.sp.toPx() }
+    val style = TextStyle(
+        fontFamily = Handwriting, fontSize = scaledSp(26f), lineHeight = scaledSp(34f), color = Ink.black, fontWeight = LocalBodyWeight.current,
+    )
+    val lineHeightSp = scaledSp(34f)
+    val lineHeight = with(LocalDensity.current) { lineHeightSp.toPx() }
     Column(Modifier.fillMaxWidth()) {
-        Text("Nota de la semana", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Nota de la semana", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ink.black)
         BasicTextField(
             value = text,
             onValueChange = {
@@ -373,12 +376,12 @@ private fun WeekNote(store: Store, data: AppData, weekStart: LocalDate) {
             cursorBrush = SolidColor(Ink.red),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 34.dp * 4)
+                .heightIn(min = 34.dp * 4 * LocalTextScale.current)
                 .semantics { contentDescription = "Nota de la semana" }
                 .drawBehind {
                     var y = lineHeight
                     while (y <= size.height + 1f) {
-                        drawLine(Ink.blue.copy(alpha = 0.35f), Offset(0f, y - 4f), Offset(size.width, y - 4f), 1.dp.toPx())
+                        drawLine(Ink.black.copy(alpha = 0.3f), Offset(0f, y - 4f), Offset(size.width, y - 4f), 1.dp.toPx())
                         y += lineHeight
                     }
                 },

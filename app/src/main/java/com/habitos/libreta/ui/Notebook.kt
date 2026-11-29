@@ -9,6 +9,10 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -35,14 +39,36 @@ object Ink {
     val blue = Color(0xFF27408B)
     val red = Color(0xFFD2303A)
     val highlighter = Color(0xD9EEEA3C)
-    val pencil = Color(0xFF6B6F7A)
+    val green = Color(0xFF1E8E3E)
+    val black = Color(0xFF1C1C1E)
+    val pencil = Color(0xFF55595F)
     val ring = Color(0xFF2B2D33)
 }
 
+// Caveat es una fuente variable: cada grosor se pide por su eje de peso para que la negrita sea real.
+@OptIn(ExperimentalTextApi::class)
+private fun caveat(weight: FontWeight) =
+    Font(R.font.caveat, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+
 val Handwriting = FontFamily(
-    Font(R.font.caveat, FontWeight.Normal),
-    Font(R.font.caveat, FontWeight.Bold),
+    caveat(FontWeight.Normal),
+    caveat(FontWeight.Medium),
+    caveat(FontWeight.SemiBold),
+    caveat(FontWeight.Bold),
 )
+
+/** Grosor del texto corriente: negrita si está activada en Ajustes. */
+val LocalBodyWeight = staticCompositionLocalOf { FontWeight.Bold }
+
+/**
+ * Aumento de letra elegido en Ajustes. Se aplica multiplicando los tamaños en sp (no tocando la
+ * densidad), porque Android 14 escala de forma no lineal y los textos grandes apenas crecerían.
+ */
+val LocalTextScale = staticCompositionLocalOf { 1f }
+
+/** [size] sp multiplicado por el aumento de letra de Ajustes. */
+@Composable
+fun scaledSp(size: Float) = (size * LocalTextScale.current).sp
 
 private val colors: ColorScheme = lightColorScheme(
     primary = Ink.blue,
@@ -58,8 +84,9 @@ private val colors: ColorScheme = lightColorScheme(
     outline = Ink.grid,
 )
 
-private val typography = Typography().let { t ->
-    fun TextStyle.hand(size: Int) = copy(fontFamily = Handwriting, fontSize = size.sp, lineHeight = (size * 1.15).sp)
+private fun typography(body: FontWeight, scale: Float) = Typography().let { t ->
+    fun TextStyle.hand(size: Int) =
+        copy(fontFamily = Handwriting, fontSize = (size * scale).sp, lineHeight = (size * scale * 1.15).sp, fontWeight = body)
     t.copy(
         headlineSmall = t.headlineSmall.hand(30),
         titleLarge = t.titleLarge.hand(28),
@@ -71,9 +98,16 @@ private val typography = Typography().let { t ->
 }
 
 @Composable
-fun NotebookTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography) {
-        CompositionLocalProvider(LocalContentColor provides Ink.blue, content = content)
+fun NotebookTheme(appearance: Appearance, content: @Composable () -> Unit) {
+    val body = if (appearance.bold) FontWeight.Bold else FontWeight.Normal
+    val scale = appearance.textSize.scale
+    MaterialTheme(colorScheme = colors, typography = remember(body, scale) { typography(body, scale) }) {
+        CompositionLocalProvider(
+            LocalContentColor provides Ink.blue,
+            LocalBodyWeight provides body,
+            LocalTextScale provides scale,
+            content = content,
+        )
     }
 }
 
@@ -143,7 +177,7 @@ fun DrawScope.highlighter(left: Float, top: Float, right: Float, bottom: Float, 
 }
 
 /** ✓ a mano, trazado hasta [progress] (0..1). */
-fun DrawScope.checkMark(seed: Int, progress: Float, color: Color = Ink.red) {
+fun DrawScope.checkMark(seed: Int, progress: Float, color: Color = Ink.green) {
     val rnd = Random(seed)
     val s = size.minDimension
     val cx = size.width / 2

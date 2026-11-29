@@ -5,7 +5,10 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -25,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,11 +47,12 @@ import com.habitos.libreta.reminder.Reminder
 import com.habitos.libreta.reminder.ReminderSettings
 import java.time.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(store: Store, onBack: () -> Unit) {
     val context = LocalContext.current
     var reminder by remember { mutableStateOf(Reminder.settings(context)) }
+    val look by AppearanceStore.get(context).collectAsState()
     var pickingTime by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<String?>(null) }
 
@@ -82,6 +88,22 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
         ) {
             ScreenHeader("Ajustes", onBack)
             Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 8.dp)) {
+                Section("Letra")
+                Text("Tamaño", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextSize.entries.forEach { size ->
+                        FilterChip(
+                            selected = look.textSize == size,
+                            onClick = { AppearanceStore.save(context, look.copy(textSize = size)) },
+                            label = { Text(size.label, style = MaterialTheme.typography.titleMedium) },
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Letra en negrita", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = look.bold, onCheckedChange = { AppearanceStore.save(context, look.copy(bold = it)) })
+                }
+
                 Section("Recordatorio")
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -113,9 +135,12 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink.pencil,
                 )
-                Row(Modifier.padding(top = 8.dp)) {
+                FlowRow(
+                    Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     OutlinedButton(onClick = { exporter.launch("habitos-${LocalDate.now()}.json") }) { Text("Guardar copia") }
-                    Spacer(Modifier.padding(4.dp))
                     OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
                         Text("Recuperar copia")
                     }

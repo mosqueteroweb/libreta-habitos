@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.habitos.libreta.data.Store
 import com.habitos.libreta.reminder.Reminder
+import com.habitos.libreta.ui.AppearanceStore
 import com.habitos.libreta.ui.GridPaper
 import com.habitos.libreta.ui.HabitsScreen
 import com.habitos.libreta.ui.NotebookTheme
@@ -61,8 +62,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Reminder.schedule(this)
         val store = Store.get(this)
+        val appearance = AppearanceStore.get(this)
         setContent {
-            NotebookTheme {
+            val look by appearance.collectAsState()
+            NotebookTheme(look) {
                 val data by store.data.collectAsState()
                 var screen by rememberSaveable { mutableStateOf(Screen.Week) }
                 BackHandler(enabled = screen != Screen.Week) { screen = Screen.Week }
