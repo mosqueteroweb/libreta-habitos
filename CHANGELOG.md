@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.3.0 — 2026-11-29
+- Widget adaptable para la pantalla de inicio:
+  - pequeño: el día y cuántos hábitos van hechos;
+  - mediano: los hábitos de hoy, que se marcan tocándolos;
+  - grande: la semana entera como en la libreta, con cada casilla tocable hasta hoy.
+  Se pinta de amarillo en los días perfectos, cambia solo a medianoche y respeta el tamaño de letra y la negrita de Ajustes.
+- «Nota de la semana» va subrayada a mano.
+
 ## 1.2.0 — 2026-11-29
 - Estadísticas (icono de barras arriba): días perfectos del mes; por hábito, racha actual y mejor racha, % del mes y % desde el principio; historial de las últimas 12 semanas que abre la semana al tocarla.
 - Ajustes → Letra → Tipo: Manuscrita, Muy legible (Atkinson Hyperlegible, pensada para baja visión) o Del móvil.

@@ -112,5 +112,6 @@ class ReminderReceiver : BroadcastReceiver() {
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Reminder.schedule(context)
+        com.habitos.libreta.widget.MidnightReceiver.schedule(context)
     }
 }

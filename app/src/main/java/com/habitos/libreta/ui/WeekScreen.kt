@@ -374,7 +374,22 @@ private fun WeekNote(store: Store, data: AppData, weekStart: LocalDate) {
     val lineHeightSp = scaledSp(34f)
     val lineHeight = with(LocalDensity.current) { lineHeightSp.toPx() }
     Column(Modifier.fillMaxWidth()) {
-        Text("Nota de la semana", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ink.black)
+        Text(
+            "Nota de la semana",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = Ink.black,
+            // Subrayado a mano, como en la libreta
+            modifier = Modifier.padding(bottom = 6.dp).drawBehind {
+                inkLine(
+                    Offset(-2f, size.height + 1.dp.toPx()),
+                    Offset(size.width + 4f, size.height - 1.dp.toPx()),
+                    seed = weekStart.toEpochDay().toInt(),
+                    color = Ink.black,
+                    width = 2.2f,
+                )
+            },
+        )
         BasicTextField(
             value = text,
             onValueChange = {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_preview_bg">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Hoy · 2 de 3" android:textColor="#27408B" android:textSize="16sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:drawableEnd="@drawable/mark_done" android:drawablePadding="12dp"
+        android:text="Leer" android:textColor="#27408B" android:textSize="16sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:drawableEnd="@drawable/mark_done" android:drawablePadding="12dp"
+        android:text="Deporte" android:textColor="#27408B" android:textSize="16sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:drawableEnd="@drawable/mark_empty" android:drawablePadding="12dp"
+        android:text="Planificar" android:textColor="#27408B" android:textSize="16sp" android:textStyle="bold" />
+</LinearLayout>

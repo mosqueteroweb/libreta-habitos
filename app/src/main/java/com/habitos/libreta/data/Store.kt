@@ -9,7 +9,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.habitos.libreta.widget.HabitWidget
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -20,7 +26,7 @@ import java.util.UUID
  * Todos los datos viven en un único JSON en la memoria interna de la app.
  * Son pocos (hábitos × días), así que se reescribe entero en cada cambio.
  */
-class Store private constructor(private val file: File) {
+class Store private constructor(private val file: File, private val onChanged: suspend () -> Unit) {
 
     private val _data = MutableStateFlow(read(file))
     val data: StateFlow<AppData> = _data.asStateFlow()
@@ -28,10 +34,24 @@ class Store private constructor(private val file: File) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingWrites = Channel<Unit>(Channel.CONFLATED)
 
+    private val writeLock = Mutex()
+
     init {
         scope.launch {
-            for (unused in pendingWrites) writeAtomically(file, toJson(_data.value).toString())
+            for (unused in pendingWrites) writeNow()
         }
+        // Avisa (al widget) cuando cambian los datos, agrupando los cambios seguidos.
+        scope.launch {
+            data.drop(1).collectLatest {
+                delay(250)
+                runCatching { onChanged() }
+            }
+        }
+    }
+
+    /** Escribe ya el archivo. El widget lo usa para no perder un toque si Android cierra la app. */
+    suspend fun writeNow() = writeLock.withLock {
+        writeAtomically(file, toJson(_data.value).toString())
     }
 
     private fun change(transform: (AppData) -> AppData) {
@@ -88,7 +108,8 @@ class Store private constructor(private val file: File) {
         @Volatile private var instance: Store? = null
 
         fun get(context: Context): Store = instance ?: synchronized(this) {
-            instance ?: Store(File(context.applicationContext.filesDir, FILE_NAME)).also { instance = it }
+            val app = context.applicationContext
+            instance ?: Store(File(app.filesDir, FILE_NAME)) { HabitWidget.refresh(app) }.also { instance = it }
         }
 
         private fun read(file: File): AppData {
