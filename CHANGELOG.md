@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.4.0 — 2026-11-29
+- Al completar el último hábito del día, el amarillo se pinta de arriba abajo y el móvil vibra.
+- Estadísticas → Notas: todas las notas, de la más reciente a la más antigua; al tocar una se abre su semana.
+- Papel nocturno (Ajustes → Papel, activado): más apagado cuando el móvil está en modo oscuro; también en el widget.
+- Los iconos de la barra de estado se ven siempre oscuros sobre el papel.
+
 ## 1.3.0 — 2026-11-29
 - Widget adaptable para la pantalla de inicio:
   - pequeño: el día y cuántos hábitos van hechos;

@@ -8,7 +8,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -34,8 +38,12 @@ import com.habitos.libreta.R
 import kotlin.random.Random
 
 object Ink {
-    val paper = Color(0xFFFBF8EF)
-    val grid = Color(0xFFC9D8E8)
+    /** Papel más apagado por la noche (si está activado y el móvil está en modo oscuro). */
+    var night by mutableStateOf(false)
+    val paper: Color get() = if (night) Color(0xFFE4DCC6) else Color(0xFFFBF8EF)
+    val grid: Color get() = if (night) Color(0xFFB4C0CC) else Color(0xFFC9D8E8)
+    private val sheet: Color get() = if (night) Color(0xFFDCD3BA) else Color(0xFFF6F1E2)
+    val card: Color get() = sheet
     val blue = Color(0xFF27408B)
     val red = Color(0xFFD2303A)
     val highlighter = Color(0xD9EEEA3C)
@@ -84,7 +92,7 @@ val LocalTextScale = staticCompositionLocalOf { 1f }
 @Composable
 fun scaledSp(size: Float) = (size * LocalTextScale.current).sp
 
-private val colors: ColorScheme = lightColorScheme(
+private fun colors(): ColorScheme = lightColorScheme(
     primary = Ink.blue,
     onPrimary = Ink.paper,
     secondary = Ink.red,
@@ -92,8 +100,8 @@ private val colors: ColorScheme = lightColorScheme(
     surface = Ink.paper,
     onSurface = Ink.blue,
     onBackground = Ink.blue,
-    surfaceContainerHigh = Color(0xFFF6F1E2),
-    surfaceContainer = Color(0xFFF6F1E2),
+    surfaceContainerHigh = Ink.card,
+    surfaceContainer = Ink.card,
     onSurfaceVariant = Ink.pencil,
     outline = Ink.grid,
 )
@@ -116,7 +124,9 @@ fun NotebookTheme(appearance: Appearance, content: @Composable () -> Unit) {
     val body = if (appearance.bold) FontWeight.Bold else FontWeight.Normal
     val scale = appearance.textSize.scale * appearance.font.sizeFactor
     val family = appearance.font.family()
-    MaterialTheme(colorScheme = colors, typography = remember(family, body, scale) { typography(family, body, scale) }) {
+    val night = appearance.nightPaper && isSystemInDarkTheme()
+    Ink.night = night
+    MaterialTheme(colorScheme = remember(night) { colors() }, typography = remember(family, body, scale) { typography(family, body, scale) }) {
         CompositionLocalProvider(
             LocalContentColor provides Ink.blue,
             LocalAppFont provides family,

@@ -52,6 +52,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import com.habitos.libreta.MainActivity
 import com.habitos.libreta.R
@@ -75,6 +76,9 @@ import java.util.Locale
 
 /** El amarillo de la app es translúcido; en el widget se mezclaría con el fondo de pantalla. */
 private val WidgetYellow = androidx.compose.ui.graphics.Color(0xFFF0EB55)
+
+private val DAY_PAPER = androidx.compose.ui.graphics.Color(0xFFFBF8EF)
+private val NIGHT_PAPER = androidx.compose.ui.graphics.Color(0xFFE4DCC6)
 
 private val SPANISH = Locale.forLanguageTag("es-ES")
 private val MONTHS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
@@ -103,7 +107,7 @@ class HabitWidget : GlanceAppWidget() {
             val look by appearance.collectAsState()
             val today by WidgetClock.today.collectAsState()
             val style = WidgetStyle(look.textSize.scale, if (look.bold) FontWeight.Bold else FontWeight.Normal)
-            Content(data, today, style)
+            Content(data, today, style, look.nightPaper)
         }
     }
 
@@ -125,7 +129,7 @@ private data class WidgetStyle(val scale: Float, val weight: FontWeight) {
 }
 
 @Composable
-private fun Content(data: AppData, today: LocalDate, style: WidgetStyle) {
+private fun Content(data: AppData, today: LocalDate, style: WidgetStyle, nightPaper: Boolean) {
     val size = LocalSize.current
     val habits = data.habitsFor(weekStartOf(today))
     Box(
@@ -133,7 +137,14 @@ private fun Content(data: AppData, today: LocalDate, style: WidgetStyle) {
             .fillMaxSize()
             .appWidgetBackground()
             .cornerRadius(20.dp)
-            .background(if (habits.isNotEmpty() && data.isPerfectDay(today)) WidgetYellow else Ink.paper),
+            .background(
+                when {
+                    habits.isNotEmpty() && data.isPerfectDay(today) -> ColorProvider(WidgetYellow)
+                    // El widget sigue al modo oscuro del sistema por su cuenta, aunque la app esté cerrada.
+                    nightPaper -> ColorProvider(day = DAY_PAPER, night = NIGHT_PAPER)
+                    else -> ColorProvider(DAY_PAPER)
+                },
+            ),
     ) {
         when {
             habits.isEmpty() -> Empty(style)

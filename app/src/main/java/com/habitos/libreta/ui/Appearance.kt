@@ -26,6 +26,8 @@ data class Appearance(
     val textSize: TextSize = TextSize.NORMAL,
     val bold: Boolean = true,
     val font: FontChoice = FontChoice.HANDWRITTEN,
+    /** Papel más apagado cuando el móvil está en modo oscuro. */
+    val nightPaper: Boolean = true,
 )
 
 /** Ajustes de lectura (tamaño y negrita), guardados en el móvil. */
@@ -40,6 +42,7 @@ object AppearanceStore {
             state.value = Appearance(
                 textSize = TextSize.entries.firstOrNull { it.name == p.getString("letra", null) } ?: TextSize.NORMAL,
                 bold = p.getBoolean("negrita", true),
+                nightPaper = p.getBoolean("papel_nocturno", true),
                 font = FontChoice.entries.firstOrNull { it.name == p.getString("tipo", null) } ?: FontChoice.HANDWRITTEN,
             )
             loaded = true
@@ -53,6 +56,7 @@ object AppearanceStore {
             .putString("letra", appearance.textSize.name)
             .putBoolean("negrita", appearance.bold)
             .putString("tipo", appearance.font.name)
+            .putBoolean("papel_nocturno", appearance.nightPaper)
             .apply()
     }
 }

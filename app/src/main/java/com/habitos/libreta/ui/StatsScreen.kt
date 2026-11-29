@@ -39,6 +39,7 @@ import com.habitos.libreta.data.habitStats
 import com.habitos.libreta.data.perfectDays
 import com.habitos.libreta.data.weekDays
 import com.habitos.libreta.data.weekStartOf
+import com.habitos.libreta.data.weekTitle
 import java.time.LocalDate
 
 private const val HISTORY_WEEKS = 12
@@ -80,6 +81,23 @@ fun StatsScreen(data: AppData, today: LocalDate, onOpenWeek: (LocalDate) -> Unit
                     color = Ink.pencil,
                 )
                 WeekHistory(data, today, onOpenWeek)
+
+                if (data.notes.isNotEmpty()) {
+                    Heading("Notas")
+                    Text("Toca una para abrir su semana.", style = MaterialTheme.typography.bodyMedium, color = Ink.pencil)
+                    data.notes.toSortedMap(compareByDescending { it }).forEach { (week, note) ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) { onOpenWeek(week) }
+                                .padding(vertical = 8.dp),
+                        ) {
+                            Text(weekTitle(week), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(note, style = MaterialTheme.typography.titleMedium, color = Ink.black)
+                        }
+                        HorizontalDivider(color = Ink.blue.copy(alpha = 0.3f))
+                    }
+                }
             }
         }
     }

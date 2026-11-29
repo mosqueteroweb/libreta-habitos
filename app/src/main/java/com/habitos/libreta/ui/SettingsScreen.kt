@@ -124,6 +124,19 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                     Switch(checked = look.bold, onCheckedChange = { AppearanceStore.save(context, look.copy(bold = it)) })
                 }
 
+                Section("Papel")
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Papel nocturno", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Más apagado cuando el móvil está en modo oscuro.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Ink.pencil,
+                        )
+                    }
+                    Switch(checked = look.nightPaper, onCheckedChange = { AppearanceStore.save(context, look.copy(nightPaper = it)) })
+                }
+
                 Section("Recordatorio")
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

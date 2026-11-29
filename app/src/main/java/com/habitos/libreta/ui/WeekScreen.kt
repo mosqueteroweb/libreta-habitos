@@ -220,6 +220,20 @@ private fun HabitTable(
         val density = LocalDensity.current
         val perfect = days.map { data.isPerfectDay(it) }
         val seedBase = weekStart.toEpochDay().toInt()
+        // Cuánto está pintada cada columna de amarillo: al completar el día se pinta de arriba abajo.
+        val paint = remember(weekStart) { days.indices.map { Animatable(if (perfect[it]) 1f else 0f) } }
+        days.indices.forEach { i ->
+            LaunchedEffect(weekStart, perfect[i]) {
+                val anim = paint[i]
+                when {
+                    !perfect[i] -> anim.snapTo(0f)
+                    anim.value < 1f -> {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        anim.animateTo(1f, tween(durationMillis = 550))
+                    }
+                }
+            }
+        }
 
         Box(
             Modifier
@@ -231,8 +245,12 @@ private fun HabitTable(
                         val c = cellW.toPx()
                         val h = headerH.toPx()
                         val r = rowH.toPx()
-                        perfect.forEachIndexed { i, isPerfect ->
-                            if (isPerfect) highlighter(n + c * i + c * 0.1f, 4f, n + c * (i + 1) - c * 0.1f, size.height - 2f, seedBase + i)
+                        paint.forEachIndexed { i, anim ->
+                            val p = anim.value
+                            if (p > 0f) {
+                                val bottom = 4f + (size.height - 6f) * p
+                                highlighter(n + c * i + c * 0.1f, 4f, n + c * (i + 1) - c * 0.1f, bottom, seedBase + i)
+                            }
                         }
                         for (i in 0..6) {
                             val x = n + c * i
