@@ -1,0 +1,214 @@
+package com.habitos.libreta.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.habitos.libreta.R
+import kotlin.random.Random
+
+object Ink {
+    val paper = Color(0xFFFBF8EF)
+    val grid = Color(0xFFC9D8E8)
+    val blue = Color(0xFF27408B)
+    val red = Color(0xFFD2303A)
+    val highlighter = Color(0xD9EEEA3C)
+    val pencil = Color(0xFF6B6F7A)
+    val ring = Color(0xFF2B2D33)
+}
+
+val Handwriting = FontFamily(
+    Font(R.font.caveat, FontWeight.Normal),
+    Font(R.font.caveat, FontWeight.Bold),
+)
+
+private val colors: ColorScheme = lightColorScheme(
+    primary = Ink.blue,
+    onPrimary = Ink.paper,
+    secondary = Ink.red,
+    background = Ink.paper,
+    surface = Ink.paper,
+    onSurface = Ink.blue,
+    onBackground = Ink.blue,
+    surfaceContainerHigh = Color(0xFFF6F1E2),
+    surfaceContainer = Color(0xFFF6F1E2),
+    onSurfaceVariant = Ink.pencil,
+    outline = Ink.grid,
+)
+
+private val typography = Typography().let { t ->
+    fun TextStyle.hand(size: Int) = copy(fontFamily = Handwriting, fontSize = size.sp, lineHeight = (size * 1.15).sp)
+    t.copy(
+        headlineSmall = t.headlineSmall.hand(30),
+        titleLarge = t.titleLarge.hand(28),
+        titleMedium = t.titleMedium.hand(24),
+        bodyLarge = t.bodyLarge.hand(22),
+        bodyMedium = t.bodyMedium.hand(20),
+        labelLarge = t.labelLarge.hand(20),
+    )
+}
+
+@Composable
+fun NotebookTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = colors, typography = typography) {
+        CompositionLocalProvider(LocalContentColor provides Ink.blue, content = content)
+    }
+}
+
+/** Fondo de papel cuadriculado, como el de la libreta. */
+@Composable
+fun GridPaper(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier
+            .background(Ink.paper)
+            .drawBehind {
+                val step = 22.dp.toPx()
+                val w = 1.dp.toPx()
+                var x = step / 2
+                while (x < size.width) {
+                    drawLine(Ink.grid, Offset(x, 0f), Offset(x, size.height), w)
+                    x += step
+                }
+                var y = step / 2
+                while (y < size.height) {
+                    drawLine(Ink.grid, Offset(0f, y), Offset(size.width, y), w)
+                    y += step
+                }
+            },
+    ) { content() }
+}
+
+/** Espiral de anillas en el borde superior. */
+fun DrawScope.drawSpiral() {
+    val gap = 26.dp.toPx()
+    val r = 6.dp.toPx()
+    val stroke = 2.5.dp.toPx()
+    var x = gap / 2
+    while (x < size.width) {
+        drawCircle(Color(0xFFDCD6C4), r * 0.55f, Offset(x, r * 2.2f))
+        drawArc(
+            Ink.ring, startAngle = 180f, sweepAngle = 200f, useCenter = false,
+            topLeft = Offset(x - r, 0f), size = Size(r * 2, r * 3),
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+        x += gap
+    }
+}
+
+/** Línea de tinta con un leve temblor de pulso, siempre igual para la misma semilla. */
+fun DrawScope.inkLine(from: Offset, to: Offset, seed: Int, color: Color = Ink.blue, width: Float = 1.6f) {
+    val rnd = Random(seed)
+    val path = Path().apply {
+        moveTo(from.x + rnd.jitter(1.5f), from.y + rnd.jitter(1.5f))
+        val mid = Offset((from.x + to.x) / 2 + rnd.jitter(2f), (from.y + to.y) / 2 + rnd.jitter(2f))
+        quadraticTo(mid.x, mid.y, to.x + rnd.jitter(1.5f), to.y + rnd.jitter(1.5f))
+    }
+    drawPath(path, color, style = Stroke(width.dp.toPx(), cap = StrokeCap.Round))
+}
+
+/** Franja de subrayador fosforito con los bordes algo irregulares. */
+fun DrawScope.highlighter(left: Float, top: Float, right: Float, bottom: Float, seed: Int) {
+    val rnd = Random(seed)
+    val j = 4.dp.toPx()
+    val path = Path().apply {
+        moveTo(left + rnd.jitter(j), top + rnd.jitter(j))
+        lineTo(right + rnd.jitter(j), top + rnd.jitter(j))
+        lineTo(right + rnd.jitter(j), bottom + rnd.jitter(j))
+        lineTo(left + rnd.jitter(j), bottom + rnd.jitter(j))
+        close()
+    }
+    drawPath(path, Ink.highlighter)
+}
+
+/** ✓ a mano, trazado hasta [progress] (0..1). */
+fun DrawScope.checkMark(seed: Int, progress: Float, color: Color = Ink.red) {
+    val rnd = Random(seed)
+    val s = size.minDimension
+    val cx = size.width / 2
+    val cy = size.height / 2
+    val path = Path().apply {
+        moveTo(cx - s * 0.30f + rnd.jitter(s * 0.04f), cy - s * 0.02f + rnd.jitter(s * 0.04f))
+        quadraticTo(
+            cx - s * 0.14f, cy + s * 0.12f,
+            cx - s * 0.08f + rnd.jitter(s * 0.03f), cy + s * 0.28f + rnd.jitter(s * 0.03f),
+        )
+        quadraticTo(
+            cx + s * 0.05f, cy - s * 0.12f,
+            cx + s * 0.32f + rnd.jitter(s * 0.05f), cy - s * 0.36f + rnd.jitter(s * 0.05f),
+        )
+    }
+    drawPartial(path, progress, color, s)
+}
+
+/** ✗ a mano, trazado hasta [progress] (0..1). */
+fun DrawScope.crossMark(seed: Int, progress: Float, color: Color = Ink.red) {
+    val rnd = Random(seed)
+    val s = size.minDimension
+    val cx = size.width / 2
+    val cy = size.height / 2
+    val a = s * 0.26f
+    val first = Path().apply {
+        moveTo(cx - a + rnd.jitter(s * 0.04f), cy - a + rnd.jitter(s * 0.04f))
+        quadraticTo(cx + rnd.jitter(s * 0.05f), cy + rnd.jitter(s * 0.05f), cx + a + rnd.jitter(s * 0.04f), cy + a + rnd.jitter(s * 0.04f))
+    }
+    val second = Path().apply {
+        moveTo(cx + a + rnd.jitter(s * 0.04f), cy - a + rnd.jitter(s * 0.04f))
+        quadraticTo(cx + rnd.jitter(s * 0.05f), cy + rnd.jitter(s * 0.05f), cx - a + rnd.jitter(s * 0.04f), cy + a + rnd.jitter(s * 0.04f))
+    }
+    drawPartial(first, (progress * 2).coerceAtMost(1f), color, s)
+    if (progress > 0.5f) drawPartial(second, (progress - 0.5f) * 2, color, s)
+}
+
+/** Círculo a mano alrededor del centro (para marcar el día de hoy). */
+fun DrawScope.handCircle(seed: Int, color: Color = Ink.red) {
+    val rnd = Random(seed)
+    val rx = size.width * 0.46f
+    val ry = size.height * 0.44f
+    val c = Offset(size.width / 2, size.height / 2)
+    val path = Path()
+    val steps = 36
+    for (i in 0..steps + 4) {
+        val t = (i.toFloat() / steps) * 2 * Math.PI
+        val wobble = 1f + rnd.jitter(0.05f)
+        val p = Offset(c.x + (rx * wobble * kotlin.math.cos(t)).toFloat(), c.y + (ry * wobble * kotlin.math.sin(t)).toFloat())
+        if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+    }
+    drawPath(path, color, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.drawPartial(path: Path, progress: Float, color: Color, s: Float) {
+    if (progress <= 0f) return
+    val stroke = Stroke((s * 0.075f).coerceAtLeast(2.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    if (progress >= 1f) {
+        drawPath(path, color, style = stroke)
+        return
+    }
+    val measure = PathMeasure().apply { setPath(path, false) }
+    val partial = Path()
+    measure.getSegment(0f, measure.length * progress, partial, true)
+    drawPath(partial, color, style = stroke)
+}
+
+private fun Random.jitter(amount: Float): Float = (nextFloat() * 2 - 1) * amount

@@ -1,0 +1,421 @@
+package com.habitos.libreta.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.habitos.libreta.data.AppData
+import com.habitos.libreta.data.Habit
+import com.habitos.libreta.data.Mark
+import com.habitos.libreta.data.Store
+import com.habitos.libreta.data.dayLetter
+import com.habitos.libreta.data.weekDays
+import com.habitos.libreta.data.weekStartOf
+import com.habitos.libreta.data.weekTitle
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.TextStyle as DateTextStyle
+import java.util.Locale
+
+/** Semanas hacia atrás que se pueden recorrer deslizando (unos 20 años). */
+private const val WEEKS_BACK = 1040
+
+private val SUGGESTIONS = listOf("Madrugar", "Leer", "Deporte", "Planificar")
+
+@Composable
+fun WeekScreen(
+    store: Store,
+    data: AppData,
+    today: LocalDate,
+    onOpenHabits: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val currentWeek = weekStartOf(today)
+    val pager = rememberPagerState(initialPage = WEEKS_BACK) { WEEKS_BACK + 1 }
+    val scope = rememberCoroutineScope()
+    fun weekAt(page: Int): LocalDate = currentWeek.minusWeeks((WEEKS_BACK - page).toLong())
+    val shownWeek = weekAt(pager.currentPage)
+
+    GridPaper(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxWidth().height(16.dp)) { drawSpiral() }
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    weekTitle(shownWeek),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    maxLines = 2,
+                )
+                IconButton(
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                    enabled = pager.currentPage > 0,
+                ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Semana anterior") }
+                IconButton(
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    enabled = pager.currentPage < WEEKS_BACK,
+                ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Semana siguiente") }
+                IconButton(onClick = onOpenHabits) { Icon(Icons.Filled.Edit, "Mis hábitos") }
+                IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, "Ajustes") }
+            }
+            if (pager.currentPage < WEEKS_BACK) {
+                TextButton(
+                    onClick = { scope.launch { pager.animateScrollToPage(WEEKS_BACK) } },
+                    modifier = Modifier.padding(start = 8.dp),
+                ) { Text("Volver a esta semana →", color = Ink.red) }
+            }
+
+            HorizontalPager(pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+                WeekPage(
+                    store = store,
+                    data = data,
+                    weekStart = weekAt(page),
+                    today = today,
+                    isCurrentWeek = page == WEEKS_BACK,
+                    onOpenHabits = onOpenHabits,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekPage(
+    store: Store,
+    data: AppData,
+    weekStart: LocalDate,
+    today: LocalDate,
+    isCurrentWeek: Boolean,
+    onOpenHabits: () -> Unit,
+) {
+    val habits = data.habitsFor(weekStart)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 720.dp
+        val scroll = rememberScrollState()
+        val pageModifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+
+        when {
+            habits.isEmpty() && isCurrentWeek && data.activeHabits.isEmpty() ->
+                Column(pageModifier) { EmptyState(store, onOpenHabits) }
+            habits.isEmpty() ->
+                Column(pageModifier) {
+                    Text(
+                        "Esta semana no apuntaste ningún hábito.",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Ink.pencil,
+                        modifier = Modifier.padding(top = 24.dp),
+                    )
+                }
+            wide ->
+                Row(pageModifier, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    Column(Modifier.weight(1.5f)) {
+                        HabitTable(store, data, habits, weekStart, today)
+                        WeekSummary(data, weekStart)
+                    }
+                    Column(Modifier.weight(1f)) { WeekNote(store, data, weekStart) }
+                }
+            else ->
+                Column(pageModifier) {
+                    HabitTable(store, data, habits, weekStart, today)
+                    WeekSummary(data, weekStart)
+                    Spacer(Modifier.height(16.dp))
+                    WeekNote(store, data, weekStart)
+                    Spacer(Modifier.height(32.dp))
+                }
+        }
+    }
+}
+
+@Composable
+private fun HabitTable(
+    store: Store,
+    data: AppData,
+    habits: List<Habit>,
+    weekStart: LocalDate,
+    today: LocalDate,
+) {
+    val days = weekDays(weekStart)
+    val haptics = LocalHapticFeedback.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val nameW = (maxWidth * 0.32f).coerceIn(92.dp, 240.dp)
+        val cellW = (maxWidth - nameW) / 7
+        val headerH = 64.dp
+        val rowH = cellW.coerceIn(48.dp, 72.dp)
+        val tableH = headerH + rowH * habits.size
+        val density = LocalDensity.current
+        val perfect = days.map { data.isPerfectDay(it) }
+        val seedBase = weekStart.toEpochDay().toInt()
+
+        Box(
+            Modifier
+                .width(maxWidth)
+                .height(tableH)
+                .drawBehind {
+                    with(density) {
+                        val n = nameW.toPx()
+                        val c = cellW.toPx()
+                        val h = headerH.toPx()
+                        val r = rowH.toPx()
+                        perfect.forEachIndexed { i, isPerfect ->
+                            if (isPerfect) highlighter(n + c * i + c * 0.1f, 4f, n + c * (i + 1) - c * 0.1f, size.height - 2f, seedBase + i)
+                        }
+                        for (i in 0..6) {
+                            val x = n + c * i
+                            inkLine(Offset(x, 2f), Offset(x, size.height - 2f), seedBase * 31 + i)
+                        }
+                        for (row in 0 until habits.size) {
+                            val y = h + r * row
+                            inkLine(Offset(0f, y), Offset(size.width, y), seedBase * 17 + row)
+                        }
+                    }
+                },
+        ) {
+            // Cabecera
+            Text(
+                "Hábito",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.width(nameW).height(headerH).padding(start = 4.dp, top = 12.dp),
+            )
+            days.forEachIndexed { i, day ->
+                DayHeader(
+                    day = day,
+                    isToday = day == today,
+                    isFuture = day > today,
+                    modifier = Modifier.offset(x = nameW + cellW * i).width(cellW).height(headerH),
+                )
+            }
+            // Filas
+            habits.forEachIndexed { row, habit ->
+                val y = headerH + rowH * row
+                BasicText(
+                    habit.name,
+                    style = TextStyle(fontFamily = Handwriting, color = Ink.blue, fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 26.sp),
+                    modifier = Modifier
+                        .offset(y = y)
+                        .width(nameW)
+                        .height(rowH)
+                        .padding(start = 4.dp, end = 6.dp)
+                        .wrapContentHeight(Alignment.CenterVertically),
+                )
+                days.forEachIndexed { i, day ->
+                    val mark = data.markOf(habit.id, day)
+                    MarkCell(
+                        mark = mark,
+                        seed = (day.toEpochDay() * 131 + habit.id.hashCode()).toInt(),
+                        enabled = day <= today,
+                        description = describe(habit, day, mark),
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            store.cycleMark(habit.id, day)
+                        },
+                        modifier = Modifier.offset(x = nameW + cellW * i, y = y).width(cellW).height(rowH),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayHeader(day: LocalDate, isToday: Boolean, isFuture: Boolean, modifier: Modifier) {
+    Column(
+        modifier.alpha(if (isFuture) 0.45f else 1f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(dayLetter(day), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Box(
+            Modifier
+                .size(34.dp, 28.dp)
+                .drawBehind { if (isToday) handCircle(day.toEpochDay().toInt()) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                day.dayOfMonth.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (isToday) Ink.red else Ink.blue,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MarkCell(
+    mark: Mark?,
+    seed: Int,
+    enabled: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val progress = remember { Animatable(1f) }
+    var drawn by remember { mutableStateOf(mark) }
+    LaunchedEffect(mark) {
+        if (mark != drawn) {
+            drawn = mark
+            if (mark != null) {
+                progress.snapTo(0f)
+                progress.animateTo(1f, tween(durationMillis = 260))
+            }
+        }
+    }
+    Canvas(
+        modifier
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(4.dp),
+    ) {
+        when (drawn) {
+            Mark.DONE -> checkMark(seed, progress.value)
+            Mark.FAILED -> crossMark(seed, progress.value)
+            null -> Unit
+        }
+    }
+}
+
+@Composable
+private fun WeekSummary(data: AppData, weekStart: LocalDate) {
+    val perfect = weekDays(weekStart).count { data.isPerfectDay(it) }
+    if (perfect == 0) return
+    Text(
+        if (perfect == 1) "1 día perfecto" else "$perfect días perfectos",
+        style = MaterialTheme.typography.titleMedium,
+        color = Ink.pencil,
+        modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+    )
+}
+
+@Composable
+private fun WeekNote(store: Store, data: AppData, weekStart: LocalDate) {
+    var text by remember(weekStart) { mutableStateOf(data.notes[weekStart].orEmpty()) }
+    val style = TextStyle(fontFamily = Handwriting, fontSize = 26.sp, lineHeight = 34.sp, color = Ink.blue)
+    val lineHeight = with(LocalDensity.current) { 34.sp.toPx() }
+    Column(Modifier.fillMaxWidth()) {
+        Text("Nota de la semana", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        BasicTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                store.setNote(weekStart, it)
+            },
+            textStyle = style,
+            cursorBrush = SolidColor(Ink.red),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 34.dp * 4)
+                .semantics { contentDescription = "Nota de la semana" }
+                .drawBehind {
+                    var y = lineHeight
+                    while (y <= size.height + 1f) {
+                        drawLine(Ink.blue.copy(alpha = 0.35f), Offset(0f, y - 4f), Offset(size.width, y - 4f), 1.dp.toPx())
+                        y += lineHeight
+                    }
+                },
+            decorationBox = { inner ->
+                Box {
+                    if (text.isEmpty()) Text("¿Cómo ha ido la semana?", style = style.copy(color = Ink.pencil.copy(alpha = 0.6f)))
+                    inner()
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EmptyState(store: Store, onOpenHabits: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Tu libreta está en blanco", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(
+            "Apunta los hábitos que quieres seguir cada día. Toca uno para empezar:",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SUGGESTIONS.forEach { name ->
+                OutlinedButton(onClick = { store.addHabit(name) }) { Text("+ $name") }
+            }
+        }
+        TextButton(onClick = onOpenHabits) { Text("Escribir otro hábito →", color = Ink.red) }
+    }
+}
+
+private fun describe(habit: Habit, day: LocalDate, mark: Mark?): String {
+    val dayName = day.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("es-ES"))
+    val state = when (mark) {
+        Mark.DONE -> "hecho"
+        Mark.FAILED -> "no hecho"
+        null -> "sin marcar"
+    }
+    return "${habit.name}, $dayName ${day.dayOfMonth}: $state"
+}

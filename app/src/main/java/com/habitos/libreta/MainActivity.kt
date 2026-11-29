@@ -1,0 +1,86 @@
+package com.habitos.libreta
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
+import com.habitos.libreta.data.Store
+import com.habitos.libreta.reminder.Reminder
+import com.habitos.libreta.ui.GridPaper
+import com.habitos.libreta.ui.HabitsScreen
+import com.habitos.libreta.ui.NotebookTheme
+import com.habitos.libreta.ui.SettingsScreen
+import com.habitos.libreta.ui.WeekScreen
+import java.time.LocalDate
+
+private enum class Screen { Week, Habits, Settings }
+
+class MainActivity : ComponentActivity() {
+    /** La fecha de hoy: se renueva al volver a la app y a medianoche. */
+    private var today by mutableStateOf(LocalDate.now())
+
+    private val dateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { today = LocalDate.now() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(this, dateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        today = LocalDate.now()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(dateReceiver)
+        super.onStop()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        Reminder.schedule(this)
+        val store = Store.get(this)
+        setContent {
+            NotebookTheme {
+                val data by store.data.collectAsState()
+                var screen by rememberSaveable { mutableStateOf(Screen.Week) }
+                BackHandler(enabled = screen != Screen.Week) { screen = Screen.Week }
+
+                GridPaper(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        when (screen) {
+                            Screen.Week -> WeekScreen(
+                                store, data, today,
+                                onOpenHabits = { screen = Screen.Habits },
+                                onOpenSettings = { screen = Screen.Settings },
+                            )
+                            Screen.Habits -> HabitsScreen(store, data) { screen = Screen.Week }
+                            Screen.Settings -> SettingsScreen(store) { screen = Screen.Week }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
