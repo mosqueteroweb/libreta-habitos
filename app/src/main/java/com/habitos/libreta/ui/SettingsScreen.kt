@@ -55,6 +55,7 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
     val look by AppearanceStore.get(context).collectAsState()
     var pickingTime by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<String?>(null) }
+    var showAuthorship by remember { mutableStateOf(false) }
 
     fun update(s: ReminderSettings) {
         reminder = s
@@ -179,11 +180,21 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                     }
                 }
 
+                Section("Autoría")
+                Text(
+                    "Libreta de hábitos ${BuildConfig.VERSION_NAME} · Mosqueteroweb · Código libre (GPLv3)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink.pencil,
+                )
+                OutlinedButton(onClick = { showAuthorship = true }, modifier = Modifier.padding(top = 8.dp)) {
+                    Text("Autoría y licencias")
+                }
                 Spacer(Modifier.height(32.dp))
-                Text("Hábitos ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = Ink.pencil)
             }
         }
     }
+
+    if (showAuthorship) AuthorshipDialog(onDismiss = { showAuthorship = false })
 
     if (pickingTime) {
         val state = rememberTimePickerState(reminder.hour, reminder.minute, is24Hour = true)

@@ -1,17 +1,31 @@
-# Hábitos
+# Libreta de hábitos
+
+**Autor: Mosqueteroweb.** Licencia [GPLv3](LICENSE).
 
 Registrador de hábitos semanal para Android con aspecto de libreta de cuadros: una fila por hábito, una columna por día (de lunes a domingo), ✓ o ✗ a mano en cada casilla, los días perfectos se resaltan en amarillo y cada semana tiene su nota.
 
-- Kotlin + Jetpack Compose, minSdk 26. Sin red ni cuentas: los datos están en un JSON en la memoria interna (`habitos.json`).
-- Copia de seguridad: Ajustes → Guardar copia / Recuperar copia.
+- Widget para el escritorio que se adapta al tamaño: resumen del día, lista de hoy o semana completa, y se marca tocando.
+- Estadísticas detrás de un icono: rachas, porcentajes y las últimas 12 semanas.
+- Letra ajustable: manuscrita (Caveat), muy legible (Atkinson Hyperlegible) o la del móvil, en varios tamaños y con negrita.
+- Papel nocturno con el modo oscuro.
 - Recordatorio diario opcional, solo si queda algún hábito del día sin marcar.
+- Sin red ni cuentas: los datos están solo en el móvil. Copia de seguridad en Ajustes → Guardar copia / Recuperar copia.
+
+## Instalar
+
+- **F-Droid:** añade el repositorio de Mosqueteroweb, `https://mosqueteroweb.github.io/fdroid/repo` ([cómo](https://github.com/mosqueteroweb/fdroid)), y las actualizaciones llegan solas.
+- **APK:** descarga el de la [última release](https://github.com/mosqueteroweb/libreta-habitos/releases/latest) e instálalo. Android 8.0 o superior.
 
 ## Compilar
 
+Requiere JDK 17 y el SDK de Android.
+
 ```bash
-JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew testDebugUnitTest assembleRelease
+./gradlew testDebugUnitTest assembleDebug
 ```
 
-La clave de firma está en `~/.config/habitos/` (creada una sola vez con `scripts/setup-signing.sh`). Envío por Telegram: `scripts/send-apk-telegram.sh -m "resumen"`. Versión: `scripts/bump-version.sh patch|minor`.
+Las versiones publicadas se firman con una clave que no está en el repositorio. Versión: `scripts/bump-version.sh patch|minor`.
 
-Letras: Caveat y Atkinson Hyperlegible (SIL Open Font License).
+## Licencia
+
+Libreta de hábitos es software libre bajo la licencia GNU GPLv3 (ver `LICENSE`). Las bibliotecas y tipos de letra que incluye, y sus licencias, se pueden consultar en la propia app: Ajustes → Autoría y licencias.

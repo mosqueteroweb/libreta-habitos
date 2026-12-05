@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.5.0 — 2026-12-05
+- La app pasa a llamarse «Libreta de hábitos» y su código se publica en GitHub con licencia GPLv3.
+- Ajustes → Autoría: autor, versión, enlace al código y licencias de las bibliotecas y tipos de letra.
+- Se puede instalar y actualizar desde el repositorio F-Droid de Mosqueteroweb.
+
 ## 1.4.0 — 2026-11-29
 - Al completar el último hábito del día, el amarillo se pinta de arriba abajo y el móvil vibra.
 - Estadísticas → Notas: todas las notas, de la más reciente a la más antigua; al tocar una se abre su semana.

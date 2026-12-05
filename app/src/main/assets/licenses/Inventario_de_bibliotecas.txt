@@ -1,0 +1,11 @@
+Bibliotecas incluidas en Libreta de hábitos y su licencia.
+
+Licencia Apache 2.0 (texto completo en «Apache 2.0»):
+- AndroidX, Jetpack Compose y Glance (Google)
+- Kotlin y kotlinx.coroutines (JetBrains)
+
+Licencia SIL Open Font 1.1:
+- Tipo de letra Caveat (The Caveat Project Authors), texto completo en «Caveat OFL»
+- Tipo de letra Atkinson Hyperlegible (Braille Institute of America), texto completo en «Atkinson Hyperlegible OFL»
+
+La propia app es software libre bajo la licencia GNU GPLv3 (texto completo en «Libreta de hábitos GPLv3»).
