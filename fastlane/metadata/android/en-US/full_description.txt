@@ -1,0 +1,12 @@
+One row per habit and one column per day, Monday to Sunday. Tick each box with a hand-drawn ✓ or ✗; perfect days turn yellow and every week has its own note.
+
+<ul>
+<li>Resizable home-screen widget: today's summary, today's list or the whole week, ticked with a tap.</li>
+<li>Statistics when you want them: streaks, percentages and the last 12 weeks.</li>
+<li>Handwritten, highly legible or system font, in several sizes and with bold.</li>
+<li>Night paper in dark mode and an optional daily reminder.</li>
+</ul>
+
+No internet, no accounts: your data stays on your phone, with backups to a file.
+
+The app is in Spanish.

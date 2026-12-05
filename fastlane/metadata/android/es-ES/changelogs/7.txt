@@ -1,0 +1,1 @@
+Ajustes internos para que la compilación sea reproducible (F-Droid). Sin cambios visibles.

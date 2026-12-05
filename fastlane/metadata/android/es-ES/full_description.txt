@@ -1,0 +1,10 @@
+Una fila por hábito y una columna por día, de lunes a domingo. Marcas cada casilla con un ✓ o un ✗ a mano, los días perfectos se pintan de amarillo y cada semana tiene su nota.
+
+<ul>
+<li>Widget para el escritorio que se adapta al tamaño: resumen del día, lista de hoy o la semana entera, y se marca tocando.</li>
+<li>Estadísticas cuando quieras verlas: rachas, porcentajes y las últimas 12 semanas.</li>
+<li>Letra manuscrita, muy legible o la del móvil, en varios tamaños y con negrita.</li>
+<li>Papel nocturno con el modo oscuro y recordatorio diario opcional.</li>
+</ul>
+
+Sin internet ni cuentas: los datos solo están en tu móvil, con copia de seguridad en un archivo.

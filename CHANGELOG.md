@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.5.1 — 2026-12-05
+- Compilación reproducible, preparada para el catálogo oficial de F-Droid. Sin cambios visibles.
+- Ficha de la app (textos, icono y capturas) en `fastlane/`.
+
 ## 1.5.0 — 2026-12-05
 - La app pasa a llamarse «Libreta de hábitos» y su código se publica en GitHub con licencia GPLv3.
 - Ajustes → Autoría: autor, versión, enlace al código y licencias de las bibliotecas y tipos de letra.
