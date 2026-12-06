@@ -11,6 +11,12 @@ Registrador de hábitos semanal para Android con aspecto de libreta de cuadros: 
 - Recordatorio diario opcional, solo si queda algún hábito del día sin marcar.
 - Sin red ni cuentas: los datos están solo en el móvil. Copia de seguridad en Ajustes → Guardar copia / Recuperar copia.
 
+<p align="center">
+  <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/1.png" width="200" alt="Libreta semanal">
+  <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/2.png" width="200" alt="Estadísticas">
+  <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/3.png" width="200" alt="Ajustes">
+</p>
+
 ## Instalar
 
 - **F-Droid:** añade el repositorio de Mosqueteroweb, `https://mosqueteroweb.github.io/fdroid/repo` ([cómo](https://github.com/mosqueteroweb/fdroid)), y las actualizaciones llegan solas.
