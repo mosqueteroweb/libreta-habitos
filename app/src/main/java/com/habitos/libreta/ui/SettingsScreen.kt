@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.habitos.libreta.BuildConfig
 import com.habitos.libreta.data.Store
+import com.habitos.libreta.i18n.Language
 import com.habitos.libreta.reminder.Reminder
 import com.habitos.libreta.reminder.ReminderSettings
 import java.time.LocalDate
@@ -56,6 +57,7 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
     var pickingTime by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<String?>(null) }
     var showAuthorship by remember { mutableStateOf(false) }
+    val s = look.strings
 
     fun update(s: ReminderSettings) {
         reminder = s
@@ -65,19 +67,19 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
 
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) update(reminder.copy(enabled = true))
-        else toast("Sin permiso de notificaciones no se puede avisar. Puedes darlo en los ajustes de Android.")
+        else toast(s.noPermission)
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
             context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(store.exportJson().toByteArray()) }
-        }.onSuccess { toast("Copia guardada") }.onFailure { toast("No se pudo guardar la copia") }
+        }.onSuccess { toast(s.copySaved) }.onFailure { toast(s.copyNotSaved) }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
             .onSuccess { pendingImport = it }
-            .onFailure { toast("No se pudo leer el archivo") }
+            .onFailure { toast(s.cantReadFile) }
     }
 
     GridPaper(Modifier.fillMaxSize()) {
@@ -87,10 +89,21 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            ScreenHeader("Ajustes", onBack)
+            ScreenHeader(s.settings, onBack)
             Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 8.dp)) {
-                Section("Letra")
-                Text("Tipo", style = MaterialTheme.typography.titleMedium)
+                Section(s.languageSection)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Language.entries.forEach { language ->
+                        FilterChip(
+                            selected = look.language == language,
+                            onClick = { AppearanceStore.save(context, look.copy(language = language)) },
+                            label = { Text("${language.flag} ${language.label}", style = MaterialTheme.typography.titleMedium) },
+                        )
+                    }
+                }
+
+                Section(s.text)
+                Text(s.typeface, style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FontChoice.entries.forEach { font ->
                         FilterChip(
@@ -99,7 +112,7 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                             // Cada opción se muestra con su propia letra para poder compararlas.
                             label = {
                                 Text(
-                                    font.label,
+                                    font.label(s),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = font.family(),
                                         fontSize = MaterialTheme.typography.titleMedium.fontSize *
@@ -110,27 +123,27 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                         )
                     }
                 }
-                Text("Tamaño", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                Text(s.size, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextSize.entries.forEach { size ->
                         FilterChip(
                             selected = look.textSize == size,
                             onClick = { AppearanceStore.save(context, look.copy(textSize = size)) },
-                            label = { Text(size.label, style = MaterialTheme.typography.titleMedium) },
+                            label = { Text(size.label(s), style = MaterialTheme.typography.titleMedium) },
                         )
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Letra en negrita", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(s.boldText, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     Switch(checked = look.bold, onCheckedChange = { AppearanceStore.save(context, look.copy(bold = it)) })
                 }
 
-                Section("Papel")
+                Section(s.paper)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Papel nocturno", style = MaterialTheme.typography.titleMedium)
+                        Text(s.nightPaper, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Más apagado cuando el móvil está en modo oscuro.",
+                            s.nightPaperHelp,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Ink.pencil,
                         )
@@ -138,12 +151,12 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                     Switch(checked = look.nightPaper, onCheckedChange = { AppearanceStore.save(context, look.copy(nightPaper = it)) })
                 }
 
-                Section("Recordatorio")
+                Section(s.reminder)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Avisarme cada día", style = MaterialTheme.typography.titleMedium)
+                        Text(s.remindDaily, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Solo si queda algún hábito del día sin marcar.",
+                            s.remindHelp,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Ink.pencil,
                         )
@@ -160,12 +173,12 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                     )
                 }
                 OutlinedButton(onClick = { pickingTime = true }, enabled = reminder.enabled, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("A las %02d:%02d".format(reminder.hour, reminder.minute))
+                    Text(s.atTime(reminder.hour, reminder.minute))
                 }
 
-                Section("Copia de seguridad")
+                Section(s.backup)
                 Text(
-                    "Los datos solo están en este móvil. Guarda una copia de vez en cuando.",
+                    s.backupHelp,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink.pencil,
                 )
@@ -174,20 +187,20 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(onClick = { exporter.launch("habitos-${LocalDate.now()}.json") }) { Text("Guardar copia") }
+                    OutlinedButton(onClick = { exporter.launch("habitos-${LocalDate.now()}.json") }) { Text(s.saveCopy) }
                     OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
-                        Text("Recuperar copia")
+                        Text(s.restoreCopy)
                     }
                 }
 
-                Section("Autoría")
+                Section(s.authorship)
                 Text(
-                    "Libreta de hábitos ${BuildConfig.VERSION_NAME} · Mosqueteroweb · Código libre (GPLv3)",
+                    s.authorshipLine(BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink.pencil,
                 )
                 OutlinedButton(onClick = { showAuthorship = true }, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("Autoría y licencias")
+                    Text(s.authorshipButton)
                 }
                 Spacer(Modifier.height(32.dp))
             }
@@ -200,31 +213,31 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
         val state = rememberTimePickerState(reminder.hour, reminder.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { pickingTime = false },
-            title = { Text("Hora del aviso") },
+            title = { Text(s.reminderTime) },
             text = { TimePicker(state) },
             confirmButton = {
                 TextButton(onClick = {
                     update(reminder.copy(hour = state.hour, minute = state.minute))
                     pickingTime = false
-                }) { Text("Guardar") }
+                }) { Text(s.save) }
             },
-            dismissButton = { TextButton(onClick = { pickingTime = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { pickingTime = false }) { Text(s.cancel) } },
         )
     }
     pendingImport?.let { text ->
         AlertDialog(
             onDismissRequest = { pendingImport = null },
-            title = { Text("¿Recuperar esta copia?") },
-            text = { Text("Sustituye todos los hábitos, marcas y notas actuales por los de la copia.", style = MaterialTheme.typography.bodyLarge) },
+            title = { Text(s.restoreTitle) },
+            text = { Text(s.restoreBody, style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingImport = null
                     runCatching { store.importJson(text) }
-                        .onSuccess { toast("Copia recuperada") }
-                        .onFailure { toast("Ese archivo no es una copia de Hábitos") }
-                }) { Text("Recuperar", color = Ink.red) }
+                        .onSuccess { toast(s.copyRestored) }
+                        .onFailure { toast(s.notACopy) }
+                }) { Text(s.restore, color = Ink.red) }
             },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(s.cancel) } },
         )
     }
 }

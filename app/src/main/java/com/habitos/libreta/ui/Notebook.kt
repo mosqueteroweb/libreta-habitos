@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habitos.libreta.R
+import com.habitos.libreta.i18n.Strings
 import kotlin.random.Random
 
 object Ink {
@@ -75,6 +76,9 @@ fun FontChoice.family(): FontFamily = when (this) {
     FontChoice.LEGIBLE -> Legible
     FontChoice.SYSTEM -> FontFamily.Default
 }
+
+/** Textos en el idioma elegido. */
+val LocalStrings = staticCompositionLocalOf { Strings.of(com.habitos.libreta.i18n.Language.ES) }
 
 /** Tipo de letra elegido en Ajustes. */
 val LocalAppFont = staticCompositionLocalOf<FontFamily> { Handwriting }
@@ -132,6 +136,7 @@ fun NotebookTheme(appearance: Appearance, content: @Composable () -> Unit) {
             LocalAppFont provides family,
             LocalBodyWeight provides body,
             LocalTextScale provides scale,
+            LocalStrings provides appearance.strings,
             content = content,
         )
     }

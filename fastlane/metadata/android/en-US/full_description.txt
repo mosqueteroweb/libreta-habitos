@@ -9,4 +9,4 @@ One row per habit and one column per day, Monday to Sunday. Tick each box with a
 
 No internet, no accounts: your data stays on your phone, with backups to a file.
 
-The app is in Spanish.
+The app is in English and Spanish: tap the flag to switch.

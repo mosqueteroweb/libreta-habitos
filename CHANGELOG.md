@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.6.0 — 2026-12-09
+- La app está también en inglés. La bandera de la barra de arriba cambia de idioma (español ⇄ inglés); también en Ajustes → Idioma. Sin elegir nada, sigue el idioma del móvil.
+- El widget y el aviso diario salen en el idioma elegido.
+
 ## 1.5.1 — 2026-12-05
 - Compilación reproducible, preparada para el catálogo oficial de F-Droid. Sin cambios visibles.
 - Ficha de la app (textos, icono y capturas) en `fastlane/`.

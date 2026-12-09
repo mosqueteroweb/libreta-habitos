@@ -92,25 +92,3 @@ data class AppData(
 fun weekStartOf(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 fun weekDays(weekStart: LocalDate): List<LocalDate> = (0L..6L).map { weekStart.plusDays(it) }
-
-private val MONTHS = listOf(
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-)
-
-/** «Semana del 23 al 29 de noviembre», «del 30 de noviembre al 6 de diciembre». */
-fun weekTitle(weekStart: LocalDate): String {
-    val end = weekStart.plusDays(6)
-    val endMonth = MONTHS[end.monthValue - 1]
-    return when {
-        weekStart.year != end.year ->
-            "Del ${weekStart.dayOfMonth} de ${MONTHS[weekStart.monthValue - 1]} ${weekStart.year} " +
-                "al ${end.dayOfMonth} de $endMonth ${end.year}"
-        weekStart.month != end.month ->
-            "Del ${weekStart.dayOfMonth} de ${MONTHS[weekStart.monthValue - 1]} al ${end.dayOfMonth} de $endMonth"
-        else -> "Semana del ${weekStart.dayOfMonth} al ${end.dayOfMonth} de $endMonth"
-    }
-}
-
-/** L M X J V S D */
-fun dayLetter(day: LocalDate): String = "LMXJVSD"[day.dayOfWeek.value - 1].toString()

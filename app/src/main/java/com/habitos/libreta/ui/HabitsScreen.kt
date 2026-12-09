@@ -55,6 +55,7 @@ private const val MAX_NAME = 40
 fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
     var renaming by remember { mutableStateOf<Habit?>(null) }
     var deleting by remember { mutableStateOf<Habit?>(null) }
+    val s = LocalStrings.current
 
     GridPaper(Modifier.fillMaxSize()) {
         Column(
@@ -63,13 +64,13 @@ fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            ScreenHeader("Mis hábitos", onBack)
+            ScreenHeader(s.myHabits, onBack)
             Column(Modifier.widthIn(max = 640.dp)) {
                 NewHabitField(onAdd = store::addHabit)
                 Spacer(Modifier.height(12.dp))
 
                 if (data.activeHabits.isEmpty()) {
-                    Text("Todavía no hay ninguno.", style = MaterialTheme.typography.titleMedium, color = Ink.pencil)
+                    Text(s.noneYet, style = MaterialTheme.typography.titleMedium, color = Ink.pencil)
                 }
                 data.activeHabits.forEachIndexed { index, habit ->
                     HabitRow(
@@ -87,13 +88,13 @@ fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
                 if (data.archivedHabits.isNotEmpty()) {
                     Spacer(Modifier.height(24.dp))
                     Text(
-                        "Archivados",
+                        s.archived,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        "No salen en las semanas nuevas; las semanas pasadas los conservan.",
+                        s.archivedHelp,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.pencil,
                     )
@@ -107,8 +108,8 @@ fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            TextButton(onClick = { store.restoreHabit(habit.id) }) { Text("Recuperar") }
-                            TextButton(onClick = { deleting = habit }) { Text("Borrar", color = Ink.red) }
+                            TextButton(onClick = { store.restoreHabit(habit.id) }) { Text(s.restore) }
+                            TextButton(onClick = { deleting = habit }) { Text(s.delete, color = Ink.red) }
                         }
                     }
                 }
@@ -129,11 +130,10 @@ fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
     deleting?.let { habit ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("¿Borrar «${habit.name}»?") },
+            title = { Text(s.deleteTitle(habit.name)) },
             text = {
                 Text(
-                    "Se borran también todas sus marcas de todas las semanas y no se puede deshacer. " +
-                        "Si solo quieres dejar de verlo, archívalo.",
+                    s.deleteBody,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },
@@ -141,9 +141,9 @@ fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
                 TextButton(onClick = {
                     store.deleteHabit(habit.id)
                     deleting = null
-                }) { Text("Borrar", color = Ink.red) }
+                }) { Text(s.delete, color = Ink.red) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(s.cancel) } },
         )
     }
 }
@@ -151,7 +151,7 @@ fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
 @Composable
 fun ScreenHeader(title: String, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a la semana") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, LocalStrings.current.backToWeek) }
         Text(
             title,
             style = MaterialTheme.typography.headlineSmall,
@@ -164,6 +164,7 @@ fun ScreenHeader(title: String, onBack: () -> Unit) {
 @Composable
 private fun NewHabitField(onAdd: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
+    val s = LocalStrings.current
     val submit = {
         if (name.isNotBlank()) {
             onAdd(name)
@@ -174,14 +175,14 @@ private fun NewHabitField(onAdd: (String) -> Unit) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it.take(MAX_NAME) },
-            label = { Text("Nuevo hábito") },
+            label = { Text(s.newHabit) },
             singleLine = true,
             textStyle = MaterialTheme.typography.titleMedium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.weight(1f),
         )
-        FilledIconButton(onClick = submit, enabled = name.isNotBlank()) { Icon(Icons.Filled.Add, "Añadir hábito") }
+        FilledIconButton(onClick = submit, enabled = name.isNotBlank()) { Icon(Icons.Filled.Add, s.addHabit) }
     }
 }
 
@@ -197,6 +198,7 @@ private fun HabitRow(
     onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
+    val s = LocalStrings.current
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -207,14 +209,14 @@ private fun HabitRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            IconButton(onClick = onUp, enabled = canMoveUp) { Icon(Icons.Filled.KeyboardArrowUp, "Subir ${habit.name}") }
-            IconButton(onClick = onDown, enabled = canMoveDown) { Icon(Icons.Filled.KeyboardArrowDown, "Bajar ${habit.name}") }
+            IconButton(onClick = onUp, enabled = canMoveUp) { Icon(Icons.Filled.KeyboardArrowUp, s.moveUp(habit.name)) }
+            IconButton(onClick = onDown, enabled = canMoveDown) { Icon(Icons.Filled.KeyboardArrowDown, s.moveDown(habit.name)) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Más opciones de ${habit.name}") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, s.moreOptions(habit.name)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Cambiar nombre") }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text("Archivar") }, onClick = { menu = false; onArchive() })
-                    DropdownMenuItem(text = { Text("Borrar", color = Ink.red) }, onClick = { menu = false; onDelete() })
+                    DropdownMenuItem(text = { Text(s.rename) }, onClick = { menu = false; onRename() })
+                    DropdownMenuItem(text = { Text(s.archive) }, onClick = { menu = false; onArchive() })
+                    DropdownMenuItem(text = { Text(s.delete, color = Ink.red) }, onClick = { menu = false; onDelete() })
                 }
             }
         }
@@ -225,9 +227,10 @@ private fun HabitRow(
 @Composable
 private fun RenameDialog(habit: Habit, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var name by remember { mutableStateOf(habit.name) }
+    val s = LocalStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Cambiar nombre") },
+        title = { Text(s.rename) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -238,7 +241,7 @@ private fun RenameDialog(habit: Habit, onDismiss: () -> Unit, onConfirm: (String
                 keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onConfirm(name) }),
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(s.save) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(s.cancel) } },
     )
 }

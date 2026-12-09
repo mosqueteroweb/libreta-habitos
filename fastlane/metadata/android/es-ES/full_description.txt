@@ -5,6 +5,7 @@ Una fila por hábito y una columna por día, de lunes a domingo. Marcas cada cas
 <li>Estadísticas cuando quieras verlas: rachas, porcentajes y las últimas 12 semanas.</li>
 <li>Letra manuscrita, muy legible o la del móvil, en varios tamaños y con negrita.</li>
 <li>Papel nocturno con el modo oscuro y recordatorio diario opcional.</li>
+<li>En español y en inglés: se cambia tocando la bandera.</li>
 </ul>
 
 Sin internet ni cuentas: los datos solo están en tu móvil, con copia de seguridad en un archivo.

@@ -60,9 +60,9 @@ import com.habitos.libreta.data.AppData
 import com.habitos.libreta.data.Habit
 import com.habitos.libreta.data.Mark
 import com.habitos.libreta.data.Store
-import com.habitos.libreta.data.dayLetter
 import com.habitos.libreta.data.weekDays
 import com.habitos.libreta.data.weekStartOf
+import com.habitos.libreta.i18n.Strings
 import com.habitos.libreta.ui.AppearanceStore
 import com.habitos.libreta.ui.Ink
 import kotlinx.coroutines.CoroutineScope
@@ -71,8 +71,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle as DateTextStyle
-import java.util.Locale
 
 /** El amarillo de la app es translúcido; en el widget se mezclaría con el fondo de pantalla. */
 private val WidgetYellow = androidx.compose.ui.graphics.Color(0xFFF0EB55)
@@ -80,8 +78,6 @@ private val WidgetYellow = androidx.compose.ui.graphics.Color(0xFFF0EB55)
 private val DAY_PAPER = androidx.compose.ui.graphics.Color(0xFFFBF8EF)
 private val NIGHT_PAPER = androidx.compose.ui.graphics.Color(0xFFE4DCC6)
 
-private val SPANISH = Locale.forLanguageTag("es-ES")
-private val MONTHS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
 /** El día que muestra el widget. Lo renueva la alarma de medianoche. */
 object WidgetClock {
@@ -106,7 +102,7 @@ class HabitWidget : GlanceAppWidget() {
             val data by store.data.collectAsState()
             val look by appearance.collectAsState()
             val today by WidgetClock.today.collectAsState()
-            val style = WidgetStyle(look.textSize.scale, if (look.bold) FontWeight.Bold else FontWeight.Normal)
+            val style = WidgetStyle(look.textSize.scale, if (look.bold) FontWeight.Bold else FontWeight.Normal, look.strings)
             Content(data, today, style, look.nightPaper)
         }
     }
@@ -120,7 +116,7 @@ class HabitWidget : GlanceAppWidget() {
     }
 }
 
-private data class WidgetStyle(val scale: Float, val weight: FontWeight) {
+private data class WidgetStyle(val scale: Float, val weight: FontWeight, val s: Strings) {
     fun text(size: Float, color: androidx.compose.ui.graphics.Color = Ink.blue, bold: Boolean = false) = TextStyle(
         color = ColorProvider(color),
         fontSize = (size * scale).sp,
@@ -164,8 +160,8 @@ private fun Empty(style: WidgetStyle) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Hábitos", style = style.text(16f, bold = true))
-        Text("Toca para apuntar el primero", style = style.text(13f, Ink.pencil).copy(textAlign = TextAlign.Center))
+        Text(style.s.widgetTitle, style = style.text(16f, bold = true))
+        Text(style.s.widgetEmpty, style = style.text(13f, Ink.pencil).copy(textAlign = TextAlign.Center))
     }
 }
 
@@ -181,11 +177,11 @@ private fun Compact(data: AppData, habits: List<Habit>, today: LocalDate, style:
             .fillMaxSize()
             .padding(6.dp)
             .clickable(openApp)
-            .semantics { contentDescription = "Hoy, $done de ${habits.size} hábitos hechos" },
+            .semantics { contentDescription = style.s.todayDone(done, habits.size) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("${dayLetter(today)} ${today.dayOfMonth}", style = big.text(13f, Ink.red, bold = true))
+        Text("${style.s.dayLetter(today)} ${today.dayOfMonth}", style = big.text(13f, Ink.red, bold = true))
         Text("$done/${habits.size}", style = big.text(24f, Ink.blue, bold = true))
     }
 }
@@ -193,13 +189,12 @@ private fun Compact(data: AppData, habits: List<Habit>, today: LocalDate, style:
 @Composable
 private fun TodayList(data: AppData, habits: List<Habit>, today: LocalDate, style: WidgetStyle) {
     val done = habits.count { data.markOf(it.id, today) == Mark.DONE }
-    val dayName = today.dayOfWeek.getDisplayName(DateTextStyle.FULL, SPANISH)
     Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(
             GlanceModifier.fillMaxWidth().clickable(openApp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Hoy, $dayName ${today.dayOfMonth}", style = style.text(16f, bold = true), modifier = GlanceModifier.defaultWeight())
+            Text(style.s.today(today), style = style.text(16f, bold = true), modifier = GlanceModifier.defaultWeight())
             Text("$done/${habits.size}", style = style.text(16f, Ink.pencil, bold = true))
         }
         LazyColumn(GlanceModifier.fillMaxSize()) {
@@ -210,7 +205,7 @@ private fun TodayList(data: AppData, habits: List<Habit>, today: LocalDate, styl
                         .fillMaxWidth()
                         .padding(vertical = 3.dp)
                         .clickable(cycle(habit, today))
-                        .semantics { contentDescription = "${habit.name}: ${describe(mark)}. Toca para cambiar" },
+                        .semantics { contentDescription = "${habit.name}: ${style.s.markState(mark)}. ${style.s.tapToChange}" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(habit.name, style = style.text(18f), maxLines = 1, modifier = GlanceModifier.defaultWeight())
@@ -234,11 +229,10 @@ private fun Week(data: AppData, habits: List<Habit>, today: LocalDate, style: Wi
     // Se deja un pequeño margen para que la lista no desborde y no salga la barra de desplazamiento.
     val rowH = ((size.height - padding * 2 - headerH - titleH - 6.dp) / habits.size.coerceAtLeast(1) - 1.dp).coerceIn(30.dp, 72.dp)
     val markSize = minOf(cellW, rowH) * 0.8f
-    val end = weekStart.plusDays(6)
 
     Column(GlanceModifier.fillMaxSize().padding(padding)) {
         Text(
-            "Semana del ${weekStart.dayOfMonth} ${MONTHS[weekStart.monthValue - 1]} al ${end.dayOfMonth} ${MONTHS[end.monthValue - 1]}",
+            style.s.shortWeekTitle(weekStart),
             style = style.text(16f, bold = true),
             maxLines = 1,
             modifier = GlanceModifier.fillMaxWidth().height(titleH).clickable(openApp),
@@ -252,7 +246,7 @@ private fun Week(data: AppData, habits: List<Habit>, today: LocalDate, style: Wi
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val color = if (day == today) Ink.red else Ink.blue
-                    Text(dayLetter(day), style = style.text(15f, color, bold = true))
+                    Text(style.s.dayLetter(day), style = style.text(15f, color, bold = true))
                     Text(day.dayOfMonth.toString(), style = style.text(13f, color, bold = true))
                 }
             }
@@ -270,7 +264,7 @@ private fun Week(data: AppData, habits: List<Habit>, today: LocalDate, style: Wi
                             .width(cellW)
                             .height(rowH)
                             .background(columnColor(data, day))
-                            .semantics { contentDescription = "${habit.name}, ${dayLetter(day)} ${day.dayOfMonth}: ${describe(mark)}" }
+                            .semantics { contentDescription = style.s.cell(habit.name, day, mark) }
                         Box(
                             if (day <= today) cell.clickable(cycle(habit, day)) else cell,
                             contentAlignment = Alignment.Center,
@@ -302,12 +296,6 @@ private fun MarkImage(mark: Mark?, size: Dp, faded: Boolean = false) {
         modifier = GlanceModifier.size(size),
         colorFilter = if (faded) ColorFilter.tint(ColorProvider(Ink.grid)) else null,
     )
-}
-
-private fun describe(mark: Mark?) = when (mark) {
-    Mark.DONE -> "hecho"
-    Mark.FAILED -> "no hecho"
-    null -> "sin marcar"
 }
 
 private val HabitKey = ActionParameters.Key<String>("habito")

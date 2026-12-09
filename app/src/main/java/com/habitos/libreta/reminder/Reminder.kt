@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import com.habitos.libreta.MainActivity
 import com.habitos.libreta.R
 import com.habitos.libreta.data.Store
+import com.habitos.libreta.ui.AppearanceStore
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -73,9 +74,10 @@ object Reminder {
         val data = Store.get(context).data.value
         if (!data.hasPending(LocalDate.now())) return
 
+        val s = AppearanceStore.get(context).value.strings
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Recordatorio diario", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, s.reminderChannel, NotificationManager.IMPORTANCE_DEFAULT),
         )
         val open = PendingIntent.getActivity(
             context, 0,
@@ -84,8 +86,8 @@ object Reminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("¿Has marcado tus hábitos de hoy?")
-            .setContentText("Abre la libreta y apunta el día.")
+            .setContentTitle(s.reminderTitle)
+            .setContentText(s.reminderText)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

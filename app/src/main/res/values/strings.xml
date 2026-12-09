@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Libreta de hábitos</string>
+    <string name="widget_name">Hábitos</string>
     <string name="widget_description">Los hábitos de hoy o de toda la semana, según el tamaño. Toca para marcar.</string>
 </resources>

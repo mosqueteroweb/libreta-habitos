@@ -5,7 +5,8 @@ import com.habitos.libreta.data.Habit
 import com.habitos.libreta.data.Mark
 import com.habitos.libreta.data.next
 import com.habitos.libreta.data.weekStartOf
-import com.habitos.libreta.data.weekTitle
+import com.habitos.libreta.i18n.Language
+import com.habitos.libreta.i18n.Strings
 import com.habitos.libreta.reminder.Reminder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,9 +27,29 @@ class ModelTest {
     }
 
     @Test fun titles() {
-        assertEquals("Semana del 23 al 29 de noviembre", weekTitle(monday))
-        assertEquals("Del 30 de noviembre al 6 de diciembre", weekTitle(LocalDate.of(2026, 11, 30)))
-        assertEquals("Del 28 de diciembre 2026 al 3 de enero 2027", weekTitle(LocalDate.of(2026, 12, 28)))
+        val es = Strings.of(Language.ES)
+        assertEquals("Semana del 23 al 29 de noviembre", es.weekTitle(monday))
+        assertEquals("Del 30 de noviembre al 6 de diciembre", es.weekTitle(LocalDate.of(2026, 11, 30)))
+        assertEquals("Del 28 de diciembre 2026 al 3 de enero 2027", es.weekTitle(LocalDate.of(2026, 12, 28)))
+    }
+
+    @Test fun englishTitles() {
+        val en = Strings.of(Language.EN)
+        assertEquals("Week of 23–29 November", en.weekTitle(monday))
+        assertEquals("30 November – 6 December", en.weekTitle(LocalDate.of(2026, 11, 30)))
+        assertEquals("28 December 2026 – 3 January 2027", en.weekTitle(LocalDate.of(2026, 12, 28)))
+        assertEquals("Week 23 Nov – 29 Nov", en.shortWeekTitle(monday))
+    }
+
+    @Test fun dayLettersAndNames() {
+        val es = Strings.of(Language.ES)
+        val en = Strings.of(Language.EN)
+        assertEquals("LMXJVSD", (0L..6L).joinToString("") { es.dayLetter(monday.plusDays(it)) })
+        assertEquals("MTWTFSS", (0L..6L).joinToString("") { en.dayLetter(monday.plusDays(it)) })
+        assertEquals("lunes", es.dayName(monday))
+        assertEquals("Monday", en.dayName(monday))
+        assertEquals("1 perfect day", en.perfectDays(1))
+        assertEquals("3 días perfectos", es.perfectDays(3))
     }
 
     @Test fun tapCycle() {

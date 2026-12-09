@@ -1,25 +1,39 @@
 package com.habitos.libreta.ui
 
 import android.content.Context
+import com.habitos.libreta.i18n.Language
+import com.habitos.libreta.i18n.Strings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Tamaño de la letra respecto al del sistema. */
-enum class TextSize(val label: String, val scale: Float) {
-    NORMAL("Normal", 1f),
-    LARGE("Grande", 1.15f),
-    XLARGE("Muy grande", 1.3f),
+enum class TextSize(val scale: Float) {
+    NORMAL(1f),
+    LARGE(1.15f),
+    XLARGE(1.3f);
+
+    fun label(s: Strings) = when (this) {
+        NORMAL -> s.sizeNormal
+        LARGE -> s.sizeLarge
+        XLARGE -> s.sizeXLarge
+    }
 }
 
 /**
  * Tipo de letra. [sizeFactor] iguala el tamaño visual: la manuscrita es pequeña para su tamaño
  * nominal y las de imprenta, a ese mismo tamaño, se verían enormes.
  */
-enum class FontChoice(val label: String, val sizeFactor: Float) {
-    HANDWRITTEN("Manuscrita", 1f),
-    LEGIBLE("Muy legible", 0.78f),
-    SYSTEM("Del móvil", 0.78f),
+enum class FontChoice(val sizeFactor: Float) {
+    HANDWRITTEN(1f),
+    LEGIBLE(0.78f),
+    SYSTEM(0.78f);
+
+    fun label(s: Strings) = when (this) {
+        HANDWRITTEN -> s.fontHandwritten
+        LEGIBLE -> s.fontLegible
+        SYSTEM -> s.fontSystem
+    }
 }
 
 data class Appearance(
@@ -28,9 +42,12 @@ data class Appearance(
     val font: FontChoice = FontChoice.HANDWRITTEN,
     /** Papel más apagado cuando el móvil está en modo oscuro. */
     val nightPaper: Boolean = true,
-)
+    val language: Language = Language.ES,
+) {
+    val strings: Strings get() = Strings.of(language)
+}
 
-/** Ajustes de lectura (tamaño y negrita), guardados en el móvil. */
+/** Ajustes de lectura (tamaño, negrita, papel) e idioma, guardados en el móvil. */
 object AppearanceStore {
     private const val PREFS = "ajustes"
     private val state = MutableStateFlow(Appearance())
@@ -44,6 +61,7 @@ object AppearanceStore {
                 bold = p.getBoolean("negrita", true),
                 nightPaper = p.getBoolean("papel_nocturno", true),
                 font = FontChoice.entries.firstOrNull { it.name == p.getString("tipo", null) } ?: FontChoice.HANDWRITTEN,
+                language = Language.entries.firstOrNull { it.name == p.getString("idioma", null) } ?: Language.fromSystem(),
             )
             loaded = true
         }
@@ -57,6 +75,7 @@ object AppearanceStore {
             .putBoolean("negrita", appearance.bold)
             .putString("tipo", appearance.font.name)
             .putBoolean("papel_nocturno", appearance.nightPaper)
+            .putString("idioma", appearance.language.name)
             .apply()
     }
 }

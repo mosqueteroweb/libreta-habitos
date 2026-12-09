@@ -1,0 +1,1 @@
+Ahora también en inglés: toca la bandera de arriba para cambiar entre español e inglés (o en Ajustes → Idioma). El widget y el aviso diario siguen el idioma elegido.

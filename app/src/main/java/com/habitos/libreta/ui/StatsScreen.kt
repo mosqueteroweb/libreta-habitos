@@ -34,19 +34,17 @@ import androidx.compose.ui.unit.dp
 import com.habitos.libreta.data.AppData
 import com.habitos.libreta.data.HabitStats
 import com.habitos.libreta.data.dayCompletion
-import com.habitos.libreta.data.dayLetter
 import com.habitos.libreta.data.habitStats
 import com.habitos.libreta.data.perfectDays
 import com.habitos.libreta.data.weekDays
 import com.habitos.libreta.data.weekStartOf
-import com.habitos.libreta.data.weekTitle
 import java.time.LocalDate
 
 private const val HISTORY_WEEKS = 12
-private val SHORT_MONTHS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
 @Composable
 fun StatsScreen(data: AppData, today: LocalDate, onOpenWeek: (LocalDate) -> Unit, onBack: () -> Unit) {
+    val s = LocalStrings.current
     GridPaper(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -54,37 +52,33 @@ fun StatsScreen(data: AppData, today: LocalDate, onOpenWeek: (LocalDate) -> Unit
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            ScreenHeader("Estadísticas", onBack)
+            ScreenHeader(s.stats, onBack)
             Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 8.dp)) {
                 if (data.activeHabits.isEmpty()) {
-                    Text("Aún no hay hábitos que contar.", style = MaterialTheme.typography.titleMedium, color = Ink.pencil)
+                    Text(s.nothingToCount, style = MaterialTheme.typography.titleMedium, color = Ink.pencil)
                     return@Column
                 }
                 val perfectMonth = data.perfectDays(today.withDayOfMonth(1), today)
                 Text(
-                    when (perfectMonth) {
-                        0 -> "Este mes aún no hay días perfectos"
-                        1 -> "Este mes llevas 1 día perfecto"
-                        else -> "Este mes llevas $perfectMonth días perfectos"
-                    },
+                    s.perfectThisMonth(perfectMonth),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
 
-                Heading("Por hábito")
+                Heading(s.byHabit)
                 data.activeHabits.forEach { habit -> HabitStatsRow(data.habitStats(habit, today)) }
 
-                Heading("Últimas semanas")
+                Heading(s.recentWeeks)
                 Text(
-                    "Amarillo: día perfecto. Más verde, más hábitos cumplidos. Toca una semana para abrirla.",
+                    s.recentWeeksHelp,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink.pencil,
                 )
                 WeekHistory(data, today, onOpenWeek)
 
                 if (data.notes.isNotEmpty()) {
-                    Heading("Notas")
-                    Text("Toca una para abrir su semana.", style = MaterialTheme.typography.bodyMedium, color = Ink.pencil)
+                    Heading(s.notes)
+                    Text(s.notesHelp, style = MaterialTheme.typography.bodyMedium, color = Ink.pencil)
                     data.notes.toSortedMap(compareByDescending { it }).forEach { (week, note) ->
                         Column(
                             Modifier
@@ -92,7 +86,7 @@ fun StatsScreen(data: AppData, today: LocalDate, onOpenWeek: (LocalDate) -> Unit
                                 .clickable(role = Role.Button) { onOpenWeek(week) }
                                 .padding(vertical = 8.dp),
                         ) {
-                            Text(weekTitle(week), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(s.weekTitle(week), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(note, style = MaterialTheme.typography.titleMedium, color = Ink.black)
                         }
                         HorizontalDivider(color = Ink.blue.copy(alpha = 0.3f))
@@ -114,16 +108,17 @@ private fun Heading(text: String) {
 }
 
 @Composable
-private fun HabitStatsRow(s: HabitStats) {
+private fun HabitStatsRow(stats: HabitStats) {
+    val s = LocalStrings.current
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(s.habit.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stats.habit.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Racha: ${days(s.currentStreak)} · Mejor: ${days(s.bestStreak)}",
+            s.streaks(stats.currentStreak, stats.bestStreak),
             style = MaterialTheme.typography.titleMedium,
             color = Ink.black,
         )
-        PercentLine("Este mes", s.monthPercent)
-        PercentLine("Desde el principio", s.totalPercent)
+        PercentLine(s.thisMonth, stats.monthPercent)
+        PercentLine(s.sinceStart, stats.totalPercent)
         HorizontalDivider(Modifier.padding(top = 6.dp), color = Ink.blue.copy(alpha = 0.3f))
     }
 }
@@ -150,12 +145,13 @@ private fun PercentLine(label: String, percent: Int?) {
 @Composable
 private fun WeekHistory(data: AppData, today: LocalDate, onOpenWeek: (LocalDate) -> Unit) {
     val current = weekStartOf(today)
+    val s = LocalStrings.current
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("", modifier = Modifier.width(96.dp))
             weekDays(current).forEach { day ->
                 Text(
-                    dayLetter(day),
+                    s.dayLetter(day),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -171,12 +167,12 @@ private fun WeekHistory(data: AppData, today: LocalDate, onOpenWeek: (LocalDate)
             Row(
                 Modifier
                     .clickable(role = Role.Button) { onOpenWeek(week) }
-                    .semantics { contentDescription = "Semana del ${week.dayOfMonth} de ${SHORT_MONTHS[week.monthValue - 1]}: ${if (perfect == 1) "1 día perfecto" else "$perfect días perfectos"}" }
+                    .semantics { contentDescription = s.historyWeek(week, perfect) }
                     .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "${week.dayOfMonth} ${SHORT_MONTHS[week.monthValue - 1]}",
+                    s.shortDate(week),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.width(96.dp),
                 )
@@ -199,5 +195,3 @@ private fun WeekHistory(data: AppData, today: LocalDate, onOpenWeek: (LocalDate)
         }
     }
 }
-
-private fun days(n: Int) = if (n == 1) "1 día" else "$n días"

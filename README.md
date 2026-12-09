@@ -8,6 +8,7 @@ Registrador de hábitos semanal para Android con aspecto de libreta de cuadros: 
 - Estadísticas detrás de un icono: rachas, porcentajes y las últimas 12 semanas.
 - Letra ajustable: manuscrita (Caveat), muy legible (Atkinson Hyperlegible) o la del móvil, en varios tamaños y con negrita.
 - Papel nocturno con el modo oscuro.
+- En español y en inglés: la bandera de arriba cambia de idioma (también en Ajustes → Idioma).
 - Recordatorio diario opcional, solo si queda algún hábito del día sin marcar.
 - Sin red ni cuentas: los datos están solo en el móvil. Copia de seguridad en Ajustes → Guardar copia / Recuperar copia.
 

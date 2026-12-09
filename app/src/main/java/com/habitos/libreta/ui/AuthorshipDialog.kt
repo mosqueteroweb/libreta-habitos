@@ -44,6 +44,7 @@ private const val REPO = "https://github.com/mosqueteroweb/libreta-habitos"
 @Composable
 fun AuthorshipDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val s = LocalStrings.current
     var loading by remember { mutableStateOf(true) }
     var licenses by remember { mutableStateOf<List<Pair<String, List<String>>>>(emptyList()) }
     LaunchedEffect(Unit) {
@@ -61,36 +62,34 @@ fun AuthorshipDialog(onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f).semantics { paneTitle = "Autoría" },
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f).semantics { paneTitle = s.authorship },
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Autoría", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text("Cerrar") }
+                    Text(s.authorship, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text(s.close) }
                 }
                 LazyColumn(Modifier.weight(1f)) {
                     item {
                         Image(painterResource(R.drawable.ic_mosqueteroweb), contentDescription = "Mosqueteroweb", modifier = Modifier.size(48.dp))
-                        Text("Libreta de hábitos ${BuildConfig.VERSION_NAME} · Mosqueteroweb", style = MaterialTheme.typography.titleMedium)
-                        Text("Aplicación de código libre · GNU GPLv3")
-                        TextButton(onClick = { openLink(context, REPO) }) { Text("Código fuente y contacto") }
-                        TextButton(onClick = { openLink(context, "$REPO/releases/latest") }) { Text("Actualizaciones") }
+                        Text("${s.appName} ${BuildConfig.VERSION_NAME} · Mosqueteroweb", style = MaterialTheme.typography.titleMedium)
+                        Text(s.freeSoftware)
+                        TextButton(onClick = { openLink(context, REPO, s.noBrowser) }) { Text(s.sourceAndContact) }
+                        TextButton(onClick = { openLink(context, "$REPO/releases/latest", s.noBrowser) }) { Text(s.updates) }
                         Text(
-                            "Descarga ahí el APK de la última versión e instálalo encima, o añade el repositorio F-Droid " +
-                                "de Mosqueteroweb para recibirlas solas: se conservan los hábitos, las semanas y los ajustes. " +
-                                "Solo se pierden si desinstalas la app.",
+                            s.updatesHelp,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
-                        Text("Bibliotecas y licencias", style = MaterialTheme.typography.titleLarge)
-                        Text("Los avisos y textos completos siguientes se incluyen en la aplicación y pueden consultarse sin conexión.")
+                        Text(s.libraries, style = MaterialTheme.typography.titleLarge)
+                        Text(s.librariesHelp)
                     }
-                    if (loading) item { Text("Cargando licencias…") }
+                    if (loading) item { Text(s.loadingLicences) }
                     licenses.forEach { (title, sections) ->
                         item(key = title) {
                             TextButton(onClick = { expanded[title] = expanded[title] != true }, modifier = Modifier.fillMaxWidth()) {
-                                Text((if (expanded[title] == true) "Ocultar " else "Ver ") + title)
+                                Text(if (expanded[title] == true) s.hideLicence(title) else s.showLicence(title))
                             }
                         }
                         if (expanded[title] == true) {
@@ -106,10 +105,10 @@ fun AuthorshipDialog(onDismiss: () -> Unit) {
     }
 }
 
-private fun openLink(context: Context, url: String) {
+private fun openLink(context: Context, url: String, noBrowser: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, "No hay ningún navegador para abrir el enlace.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, noBrowser, Toast.LENGTH_SHORT).show()
     }
 }

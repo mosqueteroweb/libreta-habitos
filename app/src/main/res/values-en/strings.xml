@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Habit Notebook</string>
+    <string name="widget_name">Habits</string>
+    <string name="widget_description">Today\'s habits or the whole week, depending on the size. Tap to mark.</string>
+</resources>
