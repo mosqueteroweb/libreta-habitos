@@ -12,6 +12,8 @@ Registrador de hábitos semanal para Android con aspecto de libreta de cuadros: 
 - Recordatorio diario opcional, solo si queda algún hábito del día sin marcar.
 - Sin red ni cuentas: los datos están solo en el móvil. Copia de seguridad en Ajustes → Guardar copia / Recuperar copia.
 
+<p align="center"><a href="https://libreta-de-habitos.en.uptodown.com/android"><img src="https://img.shields.io/badge/Uptodown-Descargar-2BA6E1?style=for-the-badge" alt="Uptodown"></a> <a href="https://github.com/mosqueteroweb/fdroid"><img src="https://img.shields.io/badge/F--Droid-repo_Mosqueteroweb-1976D2?style=for-the-badge&logo=fdroid&logoColor=white" alt="F-Droid"></a></p>
+
 <p align="center">
   <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/1.png" width="200" alt="Libreta semanal">
   <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/2.png" width="200" alt="Estadísticas">
@@ -20,6 +22,7 @@ Registrador de hábitos semanal para Android con aspecto de libreta de cuadros: 
 
 ## Instalar
 
+- **Uptodown:** [libreta-de-habitos.en.uptodown.com/android](https://libreta-de-habitos.en.uptodown.com/android).
 - **F-Droid:** añade el repositorio de Mosqueteroweb, `https://mosqueteroweb.github.io/fdroid/repo` ([cómo](https://github.com/mosqueteroweb/fdroid)), y las actualizaciones llegan solas.
 - **APK:** descarga el de la [última release](https://github.com/mosqueteroweb/libreta-habitos/releases/latest) e instálalo. Android 8.0 o superior.
 
