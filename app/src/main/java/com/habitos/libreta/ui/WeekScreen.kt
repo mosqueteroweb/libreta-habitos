@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,7 +72,11 @@ import com.habitos.libreta.data.Habit
 import com.habitos.libreta.data.Mark
 import com.habitos.libreta.data.Store
 import com.habitos.libreta.data.weekDays
+import com.habitos.libreta.data.WeekVerdict
+import com.habitos.libreta.data.isWeekClosed
 import com.habitos.libreta.data.weekStartOf
+import com.habitos.libreta.data.weekVerdict
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -234,6 +239,22 @@ private fun HabitTable(
             }
         }
 
+        // Al cerrar la semana (última casilla del domingo) se subrayan los nombres, uno tras otro.
+        val closed = data.isWeekClosed(weekStart, today)
+        val underline = remember(weekStart, habits.size) { habits.map { Animatable(if (closed) 1f else 0f) } }
+        LaunchedEffect(weekStart, closed, habits.size) {
+            if (!closed) {
+                underline.forEach { it.snapTo(0f) }
+                return@LaunchedEffect
+            }
+            underline.forEachIndexed { i, anim ->
+                if (anim.value < 1f) launch {
+                    delay(250L + 140L * i)
+                    anim.animateTo(1f, tween(durationMillis = 420))
+                }
+            }
+        }
+
         Box(
             Modifier
                 .width(maxWidth)
@@ -280,18 +301,13 @@ private fun HabitTable(
             // Filas
             habits.forEachIndexed { row, habit ->
                 val y = headerH + rowH * row
-                BasicText(
-                    habit.name,
-                    style = TextStyle(fontFamily = LocalAppFont.current, color = Ink.blue, fontWeight = FontWeight.Bold),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = scaledSp(15f), maxFontSize = scaledSp(26f)),
-                    modifier = Modifier
-                        .offset(y = y)
-                        .width(nameW)
-                        .height(rowH)
-                        .padding(start = 4.dp, end = 6.dp)
-                        .wrapContentHeight(Alignment.CenterVertically),
+                HabitName(
+                    name = habit.name,
+                    verdict = if (closed) data.weekVerdict(habit.id, weekStart) else null,
+                    done = data.doneCount(habit.id, weekStart),
+                    progress = underline[row].value,
+                    seed = seedBase * 7 + row,
+                    modifier = Modifier.offset(y = y).width(nameW).height(rowH),
                 )
                 days.forEachIndexed { i, day ->
                     val mark = data.markOf(habit.id, day)
@@ -310,6 +326,51 @@ private fun HabitTable(
             }
         }
     }
+}
+
+/**
+ * Nombre del hábito en la libreta. Con la semana cerrada, si toca, lleva debajo de las palabras
+ * (solo de las palabras, línea a línea) un trazo de rotulador verde o naranja.
+ */
+@Composable
+private fun HabitName(name: String, verdict: WeekVerdict?, done: Int, progress: Float, seed: Int, modifier: Modifier) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val s = LocalStrings.current
+    val color = when (verdict) {
+        WeekVerdict.GOOD -> Ink.markerGreen
+        WeekVerdict.LOW -> Ink.markerOrange
+        null -> null
+    }
+    BasicText(
+        name,
+        style = TextStyle(fontFamily = LocalAppFont.current, color = Ink.blue, fontWeight = FontWeight.Bold),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = scaledSp(15f), maxFontSize = scaledSp(26f)),
+        onTextLayout = { layout = it },
+        modifier = modifier
+            .padding(start = 4.dp, end = 6.dp)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .semantics { if (verdict != null) contentDescription = s.weekResult(name, done) }
+            .drawBehind {
+                val l = layout ?: return@drawBehind
+                if (color == null) return@drawBehind
+                for (line in 0 until l.lineCount) {
+                    val h = l.getLineBottom(line) - l.getLineTop(line)
+                    // Justo bajo la línea base: pisa solo los rabitos de p, g o y, y el azul se lee bien.
+                    val y = l.getLineBaseline(line) + h * 0.10f
+                    markerUnderline(
+                        left = l.getLineLeft(line) - 2.dp.toPx(),
+                        right = l.getLineRight(line) + 2.dp.toPx(),
+                        y = y,
+                        thickness = h * 0.22f,
+                        seed = seed * 13 + line,
+                        color = color,
+                        progress = progress,
+                    )
+                }
+            },
+    )
 }
 
 @Composable

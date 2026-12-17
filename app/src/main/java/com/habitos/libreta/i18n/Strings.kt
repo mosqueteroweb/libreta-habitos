@@ -101,6 +101,8 @@ class Strings private constructor(val language: Language) {
     val backToThisWeek = t("Volver a esta semana →", "Back to this week →")
     val noHabitsThatWeek = t("Esta semana no apuntaste ningún hábito.", "You didn't track any habits this week.")
     val habit = t("Hábito", "Habit")
+    /** Para el lector de pantalla, cuando el nombre lleva el subrayado del balance semanal. */
+    fun weekResult(name: String, done: Int) = t("$name: $done de 7 días hechos esta semana", "$name: done on $done of 7 days this week")
     val weekNote = t("Nota de la semana", "Note of the week")
     val weekNoteHint = t("¿Cómo ha ido la semana?", "How did the week go?")
     val emptyTitle = t("Tu libreta está en blanco", "Your notebook is blank")

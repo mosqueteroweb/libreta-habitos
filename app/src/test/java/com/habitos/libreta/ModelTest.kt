@@ -3,7 +3,10 @@ package com.habitos.libreta
 import com.habitos.libreta.data.AppData
 import com.habitos.libreta.data.Habit
 import com.habitos.libreta.data.Mark
+import com.habitos.libreta.data.WeekVerdict
+import com.habitos.libreta.data.isWeekClosed
 import com.habitos.libreta.data.next
+import com.habitos.libreta.data.weekVerdict
 import com.habitos.libreta.data.weekStartOf
 import com.habitos.libreta.i18n.Language
 import com.habitos.libreta.i18n.Strings
@@ -96,5 +99,30 @@ class ModelTest {
         val t = LocalTime.of(21, 30)
         assertEquals(LocalDateTime.of(2026, 11, 29, 21, 30), Reminder.nextTrigger(LocalDateTime.of(2026, 11, 29, 20, 0), t))
         assertEquals(LocalDateTime.of(2026, 11, 30, 21, 30), Reminder.nextTrigger(LocalDateTime.of(2026, 11, 29, 21, 30), t))
+    }
+
+    @Test fun weekClosesWithTheLastSundayMark() {
+        val sunday = monday.plusDays(6)
+        var d = AppData(habits = listOf(Habit("a", "Leer", monday), Habit("b", "Correr", monday)))
+        assertFalse(d.isWeekClosed(monday, monday.plusDays(3)))      // a mitad de semana
+        assertFalse(d.isWeekClosed(monday, sunday))                  // domingo sin marcar
+        d = d.withMark("a", sunday, Mark.DONE)
+        assertFalse(d.isWeekClosed(monday, sunday))                  // falta uno
+        d = d.withMark("b", sunday, Mark.FAILED)
+        assertTrue(d.isWeekClosed(monday, sunday))                   // ✓ o ✗ en todos
+        assertTrue(AppData(habits = d.habits).isWeekClosed(monday, sunday.plusDays(1))) // semana pasada
+    }
+
+    @Test fun weekVerdictGreenFromFiveOrangeUpToThree() {
+        fun withDone(n: Int): AppData {
+            var d = AppData(habits = listOf(Habit("a", "Leer", monday)))
+            for (i in 0 until n) d = d.withMark("a", monday.plusDays(i.toLong()), Mark.DONE)
+            return d
+        }
+        assertEquals(WeekVerdict.LOW, withDone(0).weekVerdict("a", monday))
+        assertEquals(WeekVerdict.LOW, withDone(3).weekVerdict("a", monday))
+        assertNull(withDone(4).weekVerdict("a", monday))
+        assertEquals(WeekVerdict.GOOD, withDone(5).weekVerdict("a", monday))
+        assertEquals(WeekVerdict.GOOD, withDone(7).weekVerdict("a", monday))
     }
 }

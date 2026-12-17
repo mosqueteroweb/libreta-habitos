@@ -92,3 +92,33 @@ data class AppData(
 fun weekStartOf(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 fun weekDays(weekStart: LocalDate): List<LocalDate> = (0L..6L).map { weekStart.plusDays(it) }
+
+/** Balance de un hábito al cerrar la semana: se subraya en verde o en naranja. */
+enum class WeekVerdict { GOOD, LOW }
+
+/** Mínimo de ✓ en la semana para el subrayado verde; con [LOW_MAX] o menos, naranja. */
+const val GOOD_MIN = 5
+const val LOW_MAX = 3
+
+/**
+ * La semana está cerrada cuando ya ha pasado o, si hoy es domingo, cuando el domingo tiene
+ * marcados (✓ o ✗) todos los hábitos.
+ */
+fun AppData.isWeekClosed(weekStart: LocalDate, today: LocalDate): Boolean {
+    val sunday = weekStart.plusDays(6)
+    return when {
+        sunday < today -> true
+        sunday > today -> false
+        else -> habitsFor(weekStart).let { h -> h.isNotEmpty() && h.all { markOf(it.id, sunday) != null } }
+    }
+}
+
+/** Verde con [GOOD_MIN] ✓ o más, naranja con [LOW_MAX] o menos, nada en medio. */
+fun AppData.weekVerdict(habitId: String, weekStart: LocalDate): WeekVerdict? {
+    val done = doneCount(habitId, weekStart)
+    return when {
+        done >= GOOD_MIN -> WeekVerdict.GOOD
+        done <= LOW_MAX -> WeekVerdict.LOW
+        else -> null
+    }
+}

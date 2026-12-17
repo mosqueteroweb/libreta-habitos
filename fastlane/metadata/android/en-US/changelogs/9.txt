@@ -1,0 +1,1 @@
+Week summary: when you mark the last box on Sunday, habit names get a marker underline — green for 5 days or more, orange for 3 or fewer.

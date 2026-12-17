@@ -1,5 +1,8 @@
 # Cambios
 
+## 1.7.0 — 2026-12-17
+- Balance de la semana: al marcar la última casilla del domingo, los nombres de los hábitos se subrayan con rotulador, en verde los de 5 días o más y en naranja los de 3 o menos (con 4, nada). Las semanas pasadas lo muestran siempre.
+
 ## 1.6.0 — 2026-12-09
 - La app está también en inglés. La bandera de la barra de arriba cambia de idioma (español ⇄ inglés); también en Ajustes → Idioma. Sin elegir nada, sigue el idioma del móvil.
 - El widget y el aviso diario salen en el idioma elegido.

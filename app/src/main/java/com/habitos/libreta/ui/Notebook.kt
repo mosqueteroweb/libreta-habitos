@@ -49,6 +49,9 @@ object Ink {
     val red = Color(0xFFD2303A)
     val highlighter = Color(0xD9EEEA3C)
     val green = Color(0xFF1E8E3E)
+    /** Rotuladores del balance de la semana: claros, para que el azul de encima se siga leyendo. */
+    val markerGreen = Color(0xB34CC26A)
+    val markerOrange = Color(0xB3FF9A2E)
     val black = Color(0xFF1C1C1E)
     val pencil = Color(0xFF55595F)
     val ring = Color(0xFF2B2D33)
@@ -205,6 +208,21 @@ fun DrawScope.highlighter(left: Float, top: Float, right: Float, bottom: Float, 
         close()
     }
     drawPath(path, Ink.highlighter)
+}
+
+/**
+ * Trazo de rotulador bajo una línea de texto, de [left] a [right] a la altura [y], dibujado
+ * hasta [progress] (0..1). Grueso, con los extremos redondeados y un leve temblor de pulso.
+ */
+fun DrawScope.markerUnderline(left: Float, right: Float, y: Float, thickness: Float, seed: Int, color: Color, progress: Float) {
+    if (progress <= 0f || right <= left) return
+    val rnd = Random(seed)
+    val end = left + (right - left) * progress
+    val path = Path().apply {
+        moveTo(left, y + rnd.jitter(thickness * 0.15f))
+        quadraticTo((left + end) / 2, y + rnd.jitter(thickness * 0.3f), end, y + rnd.jitter(thickness * 0.15f))
+    }
+    drawPath(path, color, style = Stroke(thickness, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 /** ✓ a mano, trazado hasta [progress] (0..1). */
