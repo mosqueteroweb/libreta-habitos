@@ -45,9 +45,13 @@ object Ink {
     val grid: Color get() = if (night) Color(0xFFB4C0CC) else Color(0xFFC9D8E8)
     private val sheet: Color get() = if (night) Color(0xFFDCD3BA) else Color(0xFFF6F1E2)
     val card: Color get() = sheet
+    /** Un tono más oscuro que [card], para lo que va encima: la esfera del reloj, los interruptores apagados. */
+    val inset: Color get() = if (night) Color(0xFFCBC09F) else Color(0xFFE9E0C8)
     val blue = Color(0xFF27408B)
     val red = Color(0xFFD2303A)
     val highlighter = Color(0xD9EEEA3C)
+    /** Lo elegido en Ajustes se marca con el mismo amarillo, opaco. */
+    val chosen = Color(0xFFF0EC57)
     val green = Color(0xFF1E8E3E)
     /** Rotuladores del balance de la semana: claros, para que el azul de encima se siga leyendo. */
     val markerGreen = Color(0xB34CC26A)
@@ -103,6 +107,12 @@ private fun colors(): ColorScheme = lightColorScheme(
     primary = Ink.blue,
     onPrimary = Ink.paper,
     secondary = Ink.red,
+    // Opciones elegidas (Ajustes) y reloj de la hora del aviso: sin el lila que trae Material.
+    primaryContainer = Ink.chosen,
+    onPrimaryContainer = Ink.blue,
+    secondaryContainer = Ink.chosen,
+    onSecondaryContainer = Ink.blue,
+    surfaceContainerHighest = Ink.inset,
     background = Ink.paper,
     surface = Ink.paper,
     onSurface = Ink.blue,

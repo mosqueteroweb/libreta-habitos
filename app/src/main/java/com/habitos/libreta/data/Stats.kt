@@ -16,7 +16,7 @@ data class HabitStats(
 /** Cuánto se cumplió un día: 0..1, o null si ese día no había hábitos o era futuro. */
 fun AppData.dayCompletion(day: LocalDate, today: LocalDate): Float? {
     if (day > today) return null
-    val habits = habitsFor(weekStartOf(day))
+    val habits = habitsCountingOn(day)
     if (habits.isEmpty()) return null
     val dayMarks = marks[day].orEmpty()
     return habits.count { dayMarks[it.id] == Mark.DONE }.toFloat() / habits.size
@@ -53,10 +53,13 @@ fun AppData.habitStats(habit: Habit, today: LocalDate): HabitStats {
         var done = 0
         var d = from
         while (d <= lastCounted) {
-            days++
-            if (markOf(habit.id, d) == Mark.DONE) done++
+            val mark = markOf(habit.id, d)
+            // Los días que estuvo archivado no cuentan.
+            if (mark != null || habit.isRunningOn(d)) days++
+            if (mark == Mark.DONE) done++
             d = d.plusDays(1)
         }
+        if (days == 0) return null
         return Math.round(done * 100f / days)
     }
 

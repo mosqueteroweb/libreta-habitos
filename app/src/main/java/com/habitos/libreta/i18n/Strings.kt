@@ -201,6 +201,48 @@ class Strings private constructor(val language: Language) {
     val copyRestored = t("Copia recuperada", "Copy restored")
     val notACopy = t("Ese archivo no es una copia de Hábitos", "That file isn't a Habit Notebook copy")
 
+    val restoreFailed = t(
+        "No se pudo recuperar la copia: no hay sitio para guardar lo que tienes ahora. No se ha cambiado nada.",
+        "Couldn't restore the copy: there's no room to keep what you have now. Nothing has changed.",
+    )
+    val newerCopy = t(
+        "Esa copia es de una versión más nueva de la app. Actualiza la app y vuelve a probar.",
+        "That copy is from a newer version of the app. Update the app and try again.",
+    )
+    val undoRestore = t("Volver a lo de antes", "Go back to before")
+    val undoTitle = t("¿Volver a lo que había antes?", "Go back to what you had before?")
+    val undoBody = t(
+        "Vuelven los hábitos, marcas y notas de antes de recuperar la copia. Lo que hayas apuntado después se pierde.",
+        "Your habits, marks and notes from before restoring the copy come back. Anything written since then is lost.",
+    )
+    val undo = t("Volver", "Go back")
+    val undone = t("Ha vuelto lo que había antes", "Your previous data is back")
+    val undoFailed = t("No se pudo volver a lo de antes", "Couldn't go back")
+    val reminderBlocked = t(
+        "El aviso está parado: Android no deja que la app muestre notificaciones.",
+        "The reminder is paused: Android isn't letting the app show notifications.",
+    )
+    val openAndroidSettings = t("Abrir ajustes de Android", "Open Android settings")
+
+    // Problemas con los datos
+    val saveFailed = t(
+        "No se ha podido guardar. Libera espacio en el móvil y no cierres la app: se vuelve a intentar sola.",
+        "Couldn't save. Free up space on the phone and keep the app open: it will try again by itself.",
+    )
+    val damagedTitle = t("El archivo de datos estaba dañado", "The data file was damaged")
+    fun damagedRecovered(day: LocalDate) = t(
+        "Se ha abierto el respaldo del ${day.dayOfMonth} de ${month(day)}. Revisa los últimos días: puede faltar algo de lo más reciente.",
+        "The backup from ${day.dayOfMonth} ${month(day)} has been opened. Check the last few days: something recent may be missing.",
+    )
+    val damagedLost = t(
+        "No había respaldo y la libreta empieza en blanco. Si tienes una copia guardada, recupérala en Ajustes. " +
+            "El archivo dañado se conserva: puedes guardarlo por si se puede arreglar.",
+        "There was no backup, so the notebook starts blank. If you have a saved copy, restore it in Settings. " +
+            "The damaged file is kept: you can save it in case it can be repaired.",
+    )
+    val saveDamaged = t("Guardar archivo dañado", "Save damaged file")
+    val understood = t("Entendido", "Got it")
+
     // Autoría
     val authorship = t("Autoría", "About")
     fun authorshipLine(version: String) =

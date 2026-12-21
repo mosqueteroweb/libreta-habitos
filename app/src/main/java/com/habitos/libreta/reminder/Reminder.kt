@@ -64,9 +64,17 @@ object Reminder {
         return if (today.isAfter(now)) today else today.plusDays(1)
     }
 
-    fun canNotify(context: Context): Boolean =
-        Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+    /** ¿Deja Android que salga el aviso? Ni la app ni su canal pueden estar silenciados en los ajustes del móvil. */
+    fun canNotify(context: Context): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        val channel = manager.getNotificationChannel(CHANNEL)
+        return manager.areNotificationsEnabled() && channel?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** ¿Falta el permiso de notificaciones (Android 13 o más)? Se puede pedir desde la app. */
+    fun lacksPermission(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
 
     internal fun showIfPending(context: Context) {

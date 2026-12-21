@@ -27,11 +27,16 @@ if [[ -z "${TELEGRAM_BOT_TOKEN:-}" ]]; then
   echo "Falta TELEGRAM_BOT_TOKEN (en $CONFIG o como variable de entorno)." >&2
   exit 1
 fi
-API="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
+# La dirección lleva el token: se pasa a curl por la entrada estándar, no como argumento,
+# para que no se vea en la lista de procesos del Mac.
+telegram() {
+  local method="$1"; shift
+  curl -sS --config - "$@" <<<"url = \"https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}\""
+}
 
 if [[ "${1:-}" == "--chat-id" ]]; then
   # Escribe cualquier mensaje al bot antes de ejecutar esto
-  curl -sS "$API/getUpdates" | python3 -c '
+  telegram getUpdates | python3 -c '
 import json, sys
 data = json.load(sys.stdin)
 chats = {u["message"]["chat"]["id"]: u["message"]["chat"].get("username") or u["message"]["chat"].get("first_name") for u in data.get("result", []) if "message" in u}
@@ -74,7 +79,7 @@ CAPTION="$CAPTION
 # Telegram admite como máximo 1024 caracteres en el texto de un archivo
 CAPTION="${CAPTION:0:1024}"
 
-RESPONSE=$(curl -sS -F "chat_id=$TELEGRAM_CHAT_ID" -F "caption=$CAPTION" -F "document=@$APK" "$API/sendDocument")
+RESPONSE=$(telegram sendDocument -F "chat_id=$TELEGRAM_CHAT_ID" -F "caption=$CAPTION" -F "document=@$APK")
 if echo "$RESPONSE" | grep -q '"ok":true'; then
   echo "Enviado a Telegram: $(basename "$APK")"
 else

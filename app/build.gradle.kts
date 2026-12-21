@@ -97,4 +97,6 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
+    // En las pruebas no hay Android: esta es la misma API org.json que trae el móvil.
+    testImplementation("org.json:json:20240303")
 }

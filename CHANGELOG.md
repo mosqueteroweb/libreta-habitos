@@ -1,5 +1,18 @@
 # Cambios
 
+## 1.7.1 — 2026-12-22
+- Datos más seguros:
+  - Si no se puede guardar (por ejemplo, con el móvil sin espacio), la app avisa y lo vuelve a intentar en vez de cerrarse.
+  - Cada día se renueva un respaldo interno: si el archivo de datos se daña, se abre el respaldo y la app lo explica.
+  - Después de recuperar una copia se puede volver a lo que había antes durante 7 días (Ajustes → Copia de seguridad).
+  - No se aceptan copias de versiones más nuevas ni con fechas imposibles, y los hábitos repetidos se juntan.
+- Un hábito nuevo a mitad de semana cuenta desde el día en que se crea: ya no quita días perfectos anteriores ni sale en naranja esa semana.
+- Recuperar un hábito archivado ya no cambia las semanas pasadas; los días archivados tampoco bajan su porcentaje.
+- El widget cambia de idioma, letra y papel en cuanto se cambian en la app.
+- El recordatorio indica cuándo Android no le deja avisar y lleva a los ajustes del móvil.
+- Más legible: los días que faltan y la pista de la nota tienen más contraste, y los números de los días caben enteros con la letra más grande.
+- Lo elegido en Ajustes se marca con el amarillo de la libreta.
+
 ## 1.7.0 — 2026-12-17
 - Balance de la semana: al marcar la última casilla del domingo, los nombres de los hábitos se subrayan con rotulador, en verde los de 5 días o más y en naranja los de 3 o menos (con 4, nada). Las semanas pasadas lo muestran siempre.
 

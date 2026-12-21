@@ -1,0 +1,1 @@
+Datos más seguros: respaldo diario, aviso si no se puede guardar y opción de deshacer al recuperar una copia. Los hábitos nuevos cuentan desde el día en que se crean y recuperar uno archivado no cambia el pasado. El widget sigue el idioma al momento y los textos se leen mejor.

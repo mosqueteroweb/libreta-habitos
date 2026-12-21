@@ -1,7 +1,10 @@
 package com.habitos.libreta.ui
 
 import android.Manifest
-import android.os.Build
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,10 +32,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,11 +46,20 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.habitos.libreta.BuildConfig
+import com.habitos.libreta.data.NewerCopyException
 import com.habitos.libreta.data.Store
 import com.habitos.libreta.i18n.Language
 import com.habitos.libreta.reminder.Reminder
 import com.habitos.libreta.reminder.ReminderSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -57,7 +71,21 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
     var pickingTime by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<String?>(null) }
     var showAuthorship by remember { mutableStateOf(false) }
+    var canUndo by remember { mutableStateOf(store.canUndoImport()) }
+    var askUndo by remember { mutableStateOf(false) }
     val s = look.strings
+    val scope = rememberCoroutineScope()
+
+    // El permiso se puede quitar o dar en los ajustes de Android: se mira cada vez que se vuelve aquí.
+    var canNotify by remember { mutableStateOf(Reminder.canNotify(context)) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) canNotify = Reminder.canNotify(context)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
 
     fun update(s: ReminderSettings) {
         reminder = s
@@ -66,20 +94,27 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        canNotify = Reminder.canNotify(context)
         if (granted) update(reminder.copy(enabled = true))
         else toast(s.noPermission)
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(store.exportJson().toByteArray()) }
-        }.onSuccess { toast(s.copySaved) }.onFailure { toast(s.copyNotSaved) }
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(store.exportJson().toByteArray()) }
+                }
+            }.onSuccess { toast(s.copySaved) }.onFailure { toast(s.copyNotSaved) }
+        }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
-            .onSuccess { pendingImport = it }
-            .onFailure { toast(s.cantReadFile) }
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { readCopy(context, uri) } }
+                .onSuccess { text -> if (text != null) pendingImport = text else toast(s.notACopy) }
+                .onFailure { toast(s.cantReadFile) }
+        }
     }
 
     GridPaper(Modifier.fillMaxSize()) {
@@ -162,17 +197,28 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                         )
                     }
                     Switch(
-                        checked = reminder.enabled,
+                        checked = reminder.enabled && canNotify,
                         onCheckedChange = { on ->
                             when {
                                 !on -> update(reminder.copy(enabled = false))
-                                Reminder.canNotify(context) -> update(reminder.copy(enabled = true))
-                                Build.VERSION.SDK_INT >= 33 -> askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                Reminder.lacksPermission(context) -> askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                else -> update(reminder.copy(enabled = true))
                             }
                         },
                     )
                 }
-                OutlinedButton(onClick = { pickingTime = true }, enabled = reminder.enabled, modifier = Modifier.padding(top = 8.dp)) {
+                if (reminder.enabled && !canNotify) {
+                    Text(
+                        s.reminderBlocked,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Ink.black,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    OutlinedButton(onClick = { openNotificationSettings(context) }, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(s.openAndroidSettings)
+                    }
+                }
+                OutlinedButton(onClick = { pickingTime = true }, enabled = reminder.enabled && canNotify, modifier = Modifier.padding(top = 8.dp)) {
                     Text(s.atTime(reminder.hour, reminder.minute))
                 }
 
@@ -191,6 +237,7 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
                     OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
                         Text(s.restoreCopy)
                     }
+                    if (canUndo) OutlinedButton(onClick = { askUndo = true }) { Text(s.undoRestore) }
                 }
 
                 Section(s.authorship)
@@ -224,6 +271,23 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { pickingTime = false }) { Text(s.cancel) } },
         )
     }
+    if (askUndo) {
+        AlertDialog(
+            onDismissRequest = { askUndo = false },
+            title = { Text(s.undoTitle) },
+            text = { Text(s.undoBody, style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askUndo = false
+                    scope.launch {
+                        toast(if (store.undoImport()) s.undone else s.undoFailed)
+                        canUndo = store.canUndoImport()
+                    }
+                }) { Text(s.undo, color = Ink.red) }
+            },
+            dismissButton = { TextButton(onClick = { askUndo = false }) { Text(s.cancel) } },
+        )
+    }
     pendingImport?.let { text ->
         AlertDialog(
             onDismissRequest = { pendingImport = null },
@@ -232,9 +296,20 @@ fun SettingsScreen(store: Store, onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     pendingImport = null
-                    runCatching { store.importJson(text) }
-                        .onSuccess { toast(s.copyRestored) }
-                        .onFailure { toast(s.notACopy) }
+                    scope.launch {
+                        runCatching { store.importJson(text) }
+                            .onSuccess { toast(s.copyRestored) }
+                            .onFailure {
+                                toast(
+                                    when (it) {
+                                        is NewerCopyException -> s.newerCopy
+                                        is IOException -> s.restoreFailed
+                                        else -> s.notACopy
+                                    },
+                                )
+                            }
+                        canUndo = store.canUndoImport()
+                    }
                 }) { Text(s.restore, color = Ink.red) }
             },
             dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(s.cancel) } },
@@ -250,4 +325,24 @@ private fun Section(title: String) {
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp).semantics { heading() },
     )
+}
+
+/** Lee el archivo elegido, o null si es demasiado grande para ser una copia de la libreta. */
+private fun readCopy(context: Context, uri: Uri): String? =
+    context.contentResolver.openInputStream(uri)!!.use { input ->
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            out.write(buffer, 0, n)
+            if (out.size() > Store.MAX_COPY_BYTES) return null
+        }
+        out.toByteArray().decodeToString()
+    }
+
+private fun openNotificationSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    runCatching { context.startActivity(intent) }
 }

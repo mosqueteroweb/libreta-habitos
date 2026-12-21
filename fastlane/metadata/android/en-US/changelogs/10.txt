@@ -1,0 +1,1 @@
+Safer data: daily backup, a warning if saving fails, and undo after restoring a copy. New habits count from the day they are created, and restoring an archived one no longer changes the past. The widget follows the language right away and text is easier to read.

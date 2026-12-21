@@ -5,7 +5,9 @@ import com.habitos.libreta.data.Habit
 import com.habitos.libreta.data.Mark
 import com.habitos.libreta.data.WeekVerdict
 import com.habitos.libreta.data.isWeekClosed
+import com.habitos.libreta.data.habitStats
 import com.habitos.libreta.data.next
+import com.habitos.libreta.data.perfectDays
 import com.habitos.libreta.data.weekVerdict
 import com.habitos.libreta.data.weekStartOf
 import com.habitos.libreta.i18n.Language
@@ -119,10 +121,55 @@ class ModelTest {
             for (i in 0 until n) d = d.withMark("a", monday.plusDays(i.toLong()), Mark.DONE)
             return d
         }
-        assertEquals(WeekVerdict.LOW, withDone(0).weekVerdict("a", monday))
-        assertEquals(WeekVerdict.LOW, withDone(3).weekVerdict("a", monday))
-        assertNull(withDone(4).weekVerdict("a", monday))
-        assertEquals(WeekVerdict.GOOD, withDone(5).weekVerdict("a", monday))
-        assertEquals(WeekVerdict.GOOD, withDone(7).weekVerdict("a", monday))
+        assertEquals(WeekVerdict.LOW, withDone(0).weekVerdict(Habit("a", "Leer", monday), monday))
+        assertEquals(WeekVerdict.LOW, withDone(3).weekVerdict(Habit("a", "Leer", monday), monday))
+        assertNull(withDone(4).weekVerdict(Habit("a", "Leer", monday), monday))
+        assertEquals(WeekVerdict.GOOD, withDone(5).weekVerdict(Habit("a", "Leer", monday), monday))
+        assertEquals(WeekVerdict.GOOD, withDone(7).weekVerdict(Habit("a", "Leer", monday), monday))
+    }
+
+    private fun AppData.done(id: String, from: LocalDate, days: Int): AppData =
+        (0 until days).fold(this) { d, i -> d.withMark(id, from.plusDays(i.toLong()), Mark.DONE) }
+
+    @Test fun habitCreatedMidWeekCountsFromItsDay() {
+        val friday = monday.plusDays(4)
+        val sunday = monday.plusDays(6)
+        val new = Habit("b", "Nuevo", friday)
+        var d = AppData(listOf(Habit("a", "Leer", monday), new)).done("a", monday, 7)
+        assertEquals(4, d.perfectDays(monday, sunday)) // de lunes a jueves no le tocaba
+        d = d.done("b", friday, 3)
+        assertEquals(7, d.perfectDays(monday, sunday))
+        assertNull(d.weekVerdict(new, monday)) // 3 de 3: nada de naranja
+        assertEquals(WeekVerdict.LOW, d.weekVerdict(new, monday.plusWeeks(1))) // la siguiente ya es entera
+        // Marcado a mano en un día anterior, sí cuenta.
+        assertFalse(d.withMark("b", monday, Mark.FAILED).isPerfectDay(monday))
+    }
+
+    @Test fun firstWeekOfTheNotebookCanBeFilledBackwards() {
+        val wednesday = monday.plusDays(2)
+        val d = AppData(listOf(Habit("a", "Leer", wednesday), Habit("b", "Correr", wednesday))).done("a", monday, 1)
+        assertFalse(d.isPerfectDay(monday)) // faltaría el otro, como siempre
+        assertTrue(d.done("b", monday, 1).isPerfectDay(monday))
+    }
+
+    @Test fun restoringAnArchivedHabitDoesNotChangeThePast() {
+        val archivedOn = monday.plusWeeks(1).plusDays(2)
+        val restoredOn = monday.plusWeeks(4).plusDays(2) // miércoles
+        val b = Habit("b", "Correr", monday, archived = archivedOn)
+        val before = AppData(listOf(Habit("a", "Leer", monday), b)).done("a", monday, 40).done("b", monday, 9)
+        val restored = b.restored(restoredOn)
+        val after = before.copy(habits = listOf(before.habits[0], restored))
+        assertNull(restored.archived)
+        assertEquals(before.perfectDays(monday, restoredOn.minusDays(1)), after.perfectDays(monday, restoredOn.minusDays(1)))
+        assertFalse(restored.isVisibleIn(monday.plusWeeks(1)))
+        assertFalse(restored.isVisibleIn(monday.plusWeeks(3)))
+        assertTrue(restored.isVisibleIn(monday.plusWeeks(4)))
+        assertFalse(after.isPerfectDay(restoredOn)) // desde hoy vuelve a contar
+        assertEquals(100, after.habitStats(restored, restoredOn).totalPercent) // 9 de 9 días en marcha
+    }
+
+    @Test fun archivedAndRestoredTheSameDayLeavesNoTrace() {
+        val b = Habit("b", "Correr", monday)
+        assertEquals(b, b.copy(archived = monday.plusDays(3)).restored(monday.plusDays(3)))
     }
 }

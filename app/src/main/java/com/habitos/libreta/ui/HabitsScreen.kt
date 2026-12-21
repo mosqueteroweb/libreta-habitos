@@ -47,9 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.habitos.libreta.data.AppData
 import com.habitos.libreta.data.Habit
+import com.habitos.libreta.data.MAX_HABIT_NAME
 import com.habitos.libreta.data.Store
-
-private const val MAX_NAME = 40
 
 @Composable
 fun HabitsScreen(store: Store, data: AppData, onBack: () -> Unit) {
@@ -174,7 +173,7 @@ private fun NewHabitField(onAdd: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it.take(MAX_NAME) },
+            onValueChange = { name = it.take(MAX_HABIT_NAME) },
             label = { Text(s.newHabit) },
             singleLine = true,
             textStyle = MaterialTheme.typography.titleMedium,
@@ -234,7 +233,7 @@ private fun RenameDialog(habit: Habit, onDismiss: () -> Unit, onConfirm: (String
         text = {
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it.take(MAX_NAME) },
+                onValueChange = { name = it.take(MAX_HABIT_NAME) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.titleMedium,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),

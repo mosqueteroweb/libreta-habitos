@@ -10,7 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -25,9 +25,11 @@ import androidx.core.content.ContextCompat
 import com.habitos.libreta.data.Store
 import com.habitos.libreta.reminder.Reminder
 import com.habitos.libreta.ui.AppearanceStore
+import com.habitos.libreta.ui.DataNoticeDialog
 import com.habitos.libreta.ui.GridPaper
 import com.habitos.libreta.ui.HabitsScreen
 import com.habitos.libreta.ui.NotebookTheme
+import com.habitos.libreta.ui.SaveWarning
 import com.habitos.libreta.ui.SettingsScreen
 import com.habitos.libreta.ui.StatsScreen
 import com.habitos.libreta.ui.WeekScreen
@@ -80,7 +82,9 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = screen != Screen.Week) { screen = Screen.Week }
 
                 GridPaper(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        val saveFailed by store.saveFailed.collectAsState()
+                        if (saveFailed) SaveWarning()
                         when (screen) {
                             Screen.Week -> WeekScreen(
                                 store, data, today,
@@ -102,6 +106,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                val notice by store.notice.collectAsState()
+                notice?.let { DataNoticeDialog(store, it) }
             }
         }
     }

@@ -49,7 +49,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
@@ -65,6 +64,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habitos.libreta.data.AppData
@@ -303,7 +303,7 @@ private fun HabitTable(
                 val y = headerH + rowH * row
                 HabitName(
                     name = habit.name,
-                    verdict = if (closed) data.weekVerdict(habit.id, weekStart) else null,
+                    verdict = if (closed) data.weekVerdict(habit, weekStart) else null,
                     done = data.doneCount(habit.id, weekStart),
                     progress = underline[row].value,
                     seed = seedBase * 7 + row,
@@ -375,23 +375,31 @@ private fun HabitName(name: String, verdict: WeekVerdict?, done: Int, progress: 
 
 @Composable
 private fun DayHeader(day: LocalDate, isToday: Boolean, isFuture: Boolean, modifier: Modifier) {
+    // Los días que faltan por llegar, a lápiz; los demás, a tinta.
+    val ink = if (isFuture) Ink.pencil else Ink.blue
+    val numberHeight = with(LocalDensity.current) { scaledSp(30f).toDp() }
     Column(
-        modifier.alpha(if (isFuture) 0.45f else 1f),
+        modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(LocalStrings.current.dayLetter(day), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(LocalStrings.current.dayLetter(day), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink)
         Box(
             Modifier
-                .size(34.dp * LocalTextScale.current, 30.dp * LocalTextScale.current)
+                .size(34.dp * LocalTextScale.current, numberHeight)
                 .drawBehind { if (isToday) handCircle(day.toEpochDay().toInt()) },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            // Con la letra muy grande, el número se encoge lo justo para caber entero en su columna.
+            BasicText(
                 day.dayOfMonth.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (isToday) Ink.red else Ink.blue,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = if (isToday) Ink.red else ink,
+                    lineHeight = TextUnit.Unspecified,
+                ),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
             )
         }
     }
@@ -490,7 +498,7 @@ private fun WeekNote(store: Store, data: AppData, weekStart: LocalDate) {
                 },
             decorationBox = { inner ->
                 Box {
-                    if (text.isEmpty()) Text(s.weekNoteHint, style = style.copy(color = Ink.pencil.copy(alpha = 0.6f)))
+                    if (text.isEmpty()) Text(s.weekNoteHint, style = style.copy(color = Ink.pencil))
                     inner()
                 }
             },

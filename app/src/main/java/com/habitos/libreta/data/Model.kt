@@ -21,6 +21,12 @@ fun Mark?.next(): Mark? = when (this) {
     Mark.FAILED -> null
 }
 
+/** Largo máximo del nombre de un hábito. */
+const val MAX_HABIT_NAME = 40
+
+/** Tiempo que un hábito estuvo archivado: desde [from] hasta el día en que se recuperó ([to], ya no incluido). */
+data class Pause(val from: LocalDate, val to: LocalDate)
+
 data class Habit(
     val id: String,
     val name: String,
@@ -28,11 +34,23 @@ data class Habit(
     val created: LocalDate,
     /** Día en que se archivó: desaparece desde la semana que contiene ese día. */
     val archived: LocalDate? = null,
+    /** Veces que se archivó y se recuperó: esas semanas siguen sin él, como si nunca hubiera vuelto. */
+    val pauses: List<Pause> = emptyList(),
 ) {
     fun isVisibleIn(weekStart: LocalDate): Boolean {
         if (weekStartOf(created) > weekStart) return false
+        if (pauses.any { weekStart >= weekStartOf(it.from) && weekStart < weekStartOf(it.to) }) return false
         val archivedOn = archived ?: return true
         return weekStart < weekStartOf(archivedOn)
+    }
+
+    /** ¿Estaba en marcha ese día? No lo estaba antes de crearlo ni mientras estuvo archivado. */
+    fun isRunningOn(day: LocalDate): Boolean = day >= created && pauses.none { day >= it.from && day < it.to }
+
+    /** Lo saca del archivo y recuerda los días que pasó en él. */
+    fun restored(today: LocalDate): Habit {
+        val from = archived ?: return this
+        return copy(archived = null, pauses = if (from < today) pauses + Pause(from, today) else pauses)
     }
 }
 
@@ -51,9 +69,21 @@ data class AppData(
 
     fun markOf(habitId: String, day: LocalDate): Mark? = marks[day]?.get(habitId)
 
-    /** Día perfecto: todos los hábitos de esa semana están en ✓. */
+    /**
+     * Hábitos que cuentan ese día: los que ya estaban en marcha y los que, sin estarlo, se marcaron.
+     * Así, uno creado el viernes no estropea los días anteriores de su semana. Si aún no había ninguno
+     * en marcha (la primera semana de la libreta), cuentan todos los de la semana.
+     */
+    fun habitsCountingOn(day: LocalDate): List<Habit> {
+        val visible = habitsFor(weekStartOf(day))
+        if (visible.none { it.isRunningOn(day) }) return visible
+        val dayMarks = marks[day].orEmpty()
+        return visible.filter { it.isRunningOn(day) || it.id in dayMarks }
+    }
+
+    /** Día perfecto: todos los hábitos que cuentan ese día están en ✓. */
     fun isPerfectDay(day: LocalDate): Boolean {
-        val habits = habitsFor(weekStartOf(day))
+        val habits = habitsCountingOn(day)
         if (habits.isEmpty()) return false
         val dayMarks = marks[day] ?: return false
         return habits.all { dayMarks[it.id] == Mark.DONE }
@@ -62,7 +92,7 @@ data class AppData(
     /** ¿Queda algún hábito de ese día sin marcar? */
     fun hasPending(day: LocalDate): Boolean {
         val dayMarks = marks[day].orEmpty()
-        return habitsFor(weekStartOf(day)).any { dayMarks[it.id] == null }
+        return habitsCountingOn(day).any { dayMarks[it.id] == null }
     }
 
     fun withMark(habitId: String, day: LocalDate, mark: Mark?): AppData {
@@ -113,12 +143,15 @@ fun AppData.isWeekClosed(weekStart: LocalDate, today: LocalDate): Boolean {
     }
 }
 
-/** Verde con [GOOD_MIN] ✓ o más, naranja con [LOW_MAX] o menos, nada en medio. */
-fun AppData.weekVerdict(habitId: String, weekStart: LocalDate): WeekVerdict? {
-    val done = doneCount(habitId, weekStart)
+/**
+ * Verde con [GOOD_MIN] ✓ o más, naranja con [LOW_MAX] o menos, nada en medio. El naranja solo sale si
+ * el hábito tuvo la semana entera: no en la semana en que se creó o se recuperó a mitad.
+ */
+fun AppData.weekVerdict(habit: Habit, weekStart: LocalDate): WeekVerdict? {
+    val done = doneCount(habit.id, weekStart)
     return when {
         done >= GOOD_MIN -> WeekVerdict.GOOD
-        done <= LOW_MAX -> WeekVerdict.LOW
+        done <= LOW_MAX && weekDays(weekStart).all(habit::isRunningOn) -> WeekVerdict.LOW
         else -> null
     }
 }
