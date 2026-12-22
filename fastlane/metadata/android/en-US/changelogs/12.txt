@@ -1,0 +1,1 @@
+Version 2.0: the app is the same as 1.7.2. The new number marks how much it has grown since 1.0: weekly summary with box and underline, statistics, widget, Spanish and English, adjustable text, night paper and daily data backup.

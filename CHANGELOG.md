@@ -1,5 +1,16 @@
 # Cambios
 
+## 2.0.0 — 2026-12-22
+La app es la misma que la 1.7.2: el número nuevo marca todo lo que ha crecido desde la 1.0. Resumen de la serie 1.x:
+- Libreta semanal con ✓ y ✗, días perfectos en amarillo y nota de la semana.
+- Balance al cerrar la semana: recuadro verde (5 días o más) y subrayado naranja discontinuo (3 o menos).
+- Estadísticas con rachas, porcentajes e historial de notas.
+- Widget en tres tamaños, que se marca desde la pantalla de inicio.
+- Español e inglés con la bandera de arriba.
+- Letra ajustable (tamaño, negrita, Muy legible) y papel nocturno.
+- Datos seguros: respaldo diario, aviso si algo falla y copia de seguridad que se puede deshacer.
+- Código libre (GPLv3) en GitHub e instalación desde F-Droid.
+
 ## 1.7.2 — 2026-12-22
 - Balance de la semana con forma además de color: los hábitos de 5 días o más llevan un recuadro verde a bolígrafo, y los de 3 o menos, un subrayado naranja discontinuo. Debajo de la tabla, una leyenda lo explica.
 - Los nombres en dos líneas van más juntos y salen algo más grandes.

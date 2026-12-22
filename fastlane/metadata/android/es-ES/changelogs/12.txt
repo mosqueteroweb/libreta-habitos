@@ -1,0 +1,1 @@
+Versión 2.0: la app es la misma que la 1.7.2. El número marca todo lo que ha crecido desde la 1.0: balance semanal con recuadro y subrayado, estadísticas, widget, español e inglés, letra ajustable, papel nocturno y respaldo diario de los datos.
