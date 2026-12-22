@@ -1,0 +1,1 @@
+Week summary by shape as well as colour: a green box for habits done 5 days or more and a dashed orange underline for 3 or fewer, with a legend under the table.

@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.7.2 — 2026-12-22
+- Balance de la semana con forma además de color: los hábitos de 5 días o más llevan un recuadro verde a bolígrafo, y los de 3 o menos, un subrayado naranja discontinuo. Debajo de la tabla, una leyenda lo explica.
+- Los nombres en dos líneas van más juntos y salen algo más grandes.
+
 ## 1.7.1 — 2026-12-22
 - Datos más seguros:
   - Si no se puede guardar (por ejemplo, con el móvil sin espacio), la app avisa y lo vuelve a intentar en vez de cerrarse.

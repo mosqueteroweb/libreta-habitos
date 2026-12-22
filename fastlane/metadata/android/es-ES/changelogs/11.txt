@@ -1,0 +1,1 @@
+Balance de la semana con forma además de color: recuadro verde para los hábitos de 5 días o más y subrayado naranja discontinuo para los de 3 o menos, con una leyenda debajo de la tabla.

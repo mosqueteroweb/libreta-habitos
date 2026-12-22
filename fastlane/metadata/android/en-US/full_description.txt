@@ -2,7 +2,7 @@ One row per habit and one column per day, Monday to Sunday. Tick each box with a
 
 <ul>
 <li>Resizable home-screen widget: today's summary, today's list or the whole week, ticked with a tap.</li>
-<li>When the week ends, habits get underlined in green (5 days or more) or orange (3 or fewer).</li>
+<li>When the week ends, habits done 5 days or more get a green box, and those done 3 or fewer a dashed orange underline.</li>
 <li>Statistics when you want them: streaks, percentages and the last 12 weeks.</li>
 <li>Handwritten, highly legible or system font, in several sizes and with bold.</li>
 <li>Night paper in dark mode and an optional daily reminder.</li>

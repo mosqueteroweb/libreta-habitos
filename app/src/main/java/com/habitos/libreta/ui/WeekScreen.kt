@@ -64,7 +64,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habitos.libreta.data.AppData
@@ -187,14 +189,14 @@ private fun WeekPage(
                 Row(pageModifier, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     Column(Modifier.weight(1.5f)) {
                         HabitTable(store, data, habits, weekStart, today)
-                        WeekSummary(data, weekStart)
+                        WeekSummary(data, habits, weekStart, today)
                     }
                     Column(Modifier.weight(1f)) { WeekNote(store, data, weekStart) }
                 }
             else ->
                 Column(pageModifier) {
                     HabitTable(store, data, habits, weekStart, today)
-                    WeekSummary(data, weekStart)
+                    WeekSummary(data, habits, weekStart, today)
                     Spacer(Modifier.height(16.dp))
                     WeekNote(store, data, weekStart)
                     Spacer(Modifier.height(32.dp))
@@ -336,40 +338,66 @@ private fun HabitTable(
 private fun HabitName(name: String, verdict: WeekVerdict?, done: Int, progress: Float, seed: Int, modifier: Modifier) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val s = LocalStrings.current
-    val color = when (verdict) {
-        WeekVerdict.GOOD -> Ink.markerGreen
-        WeekVerdict.LOW -> Ink.markerOrange
-        null -> null
-    }
     BasicText(
         name,
-        style = TextStyle(fontFamily = LocalAppFont.current, color = Ink.blue, fontWeight = FontWeight.Bold),
+        // Interlineado justo: las dos líneas caben con la letra más grande y queda sitio para el recuadro.
+        style = TextStyle(
+            fontFamily = LocalAppFont.current,
+            color = Ink.blue,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 1.08.em,
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+        ),
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         autoSize = TextAutoSize.StepBased(minFontSize = scaledSp(15f), maxFontSize = scaledSp(26f)),
         onTextLayout = { layout = it },
         modifier = modifier
             .padding(start = 4.dp, end = 6.dp)
-            .wrapContentHeight(Alignment.CenterVertically)
-            .semantics { if (verdict != null) contentDescription = s.weekResult(name, done) }
+            // Se dibuja sobre la celda entera (no solo sobre el texto) para que el recuadro no pise la tabla.
             .drawBehind {
                 val l = layout ?: return@drawBehind
-                if (color == null) return@drawBehind
-                for (line in 0 until l.lineCount) {
-                    val h = l.getLineBottom(line) - l.getLineTop(line)
-                    // Justo bajo la línea base: pisa solo los rabitos de p, g o y, y el azul se lee bien.
-                    val y = l.getLineBaseline(line) + h * 0.10f
-                    markerUnderline(
-                        left = l.getLineLeft(line) - 2.dp.toPx(),
-                        right = l.getLineRight(line) + 2.dp.toPx(),
-                        y = y,
-                        thickness = h * 0.22f,
-                        seed = seed * 13 + line,
-                        color = color,
-                        progress = progress,
-                    )
+                val lines = 0 until l.lineCount
+                // El texto va centrado en la celda.
+                val dy = (size.height - l.size.height) / 2
+                val inset = 2.dp.toPx()
+                when (verdict) {
+                    // 5 días o más: recuadro verde alrededor de todas las palabras.
+                    WeekVerdict.GOOD -> {
+                        val h = l.getLineBottom(0) - l.getLineTop(0)
+                        handBox(
+                            left = (lines.minOf { l.getLineLeft(it) } - 5.dp.toPx()).coerceAtLeast(-inset),
+                            // Las líneas tienen mucho aire: se ciñe a las letras, no a la caja de la línea,
+                            // y nunca llega a las líneas de la tabla.
+                            top = (dy + l.getLineBaseline(0) - h * 0.72f).coerceAtLeast(inset),
+                            right = (lines.maxOf { l.getLineRight(it) } + 5.dp.toPx()).coerceAtMost(size.width + inset),
+                            bottom = (dy + l.getLineBaseline(l.lineCount - 1) + h * 0.24f).coerceAtMost(size.height - inset),
+                            seed = seed,
+                            color = Ink.boxGreen,
+                            progress = progress,
+                        )
+                    }
+                    // 3 o menos: subrayado naranja discontinuo bajo cada línea.
+                    WeekVerdict.LOW -> for (line in lines) {
+                        val h = l.getLineBottom(line) - l.getLineTop(line)
+                        // Justo bajo la línea base: pisa solo los rabitos de p, g o y, y el azul se lee bien.
+                        dashedUnderline(
+                            left = l.getLineLeft(line),
+                            right = l.getLineRight(line),
+                            y = dy + l.getLineBaseline(line) + h * 0.10f,
+                            thickness = h * 0.16f,
+                            seed = seed * 13 + line,
+                            color = Ink.markerOrange,
+                            progress = progress,
+                        )
+                    }
+                    null -> Unit
                 }
-            },
+            }
+            // Con recuadro, un poco de margen arriba y abajo para que quepa entre las letras y la tabla.
+            .padding(vertical = if (verdict == WeekVerdict.GOOD) 2.dp else 0.dp)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .semantics { if (verdict != null) contentDescription = s.weekResult(name, done) },
     )
 }
 
@@ -440,15 +468,43 @@ private fun MarkCell(
 }
 
 @Composable
-private fun WeekSummary(data: AppData, weekStart: LocalDate) {
+private fun WeekSummary(data: AppData, habits: List<Habit>, weekStart: LocalDate, today: LocalDate) {
+    val s = LocalStrings.current
     val perfect = weekDays(weekStart).count { data.isPerfectDay(it) }
-    if (perfect == 0) return
-    Text(
-        LocalStrings.current.perfectDays(perfect),
-        style = MaterialTheme.typography.titleMedium,
-        color = Ink.pencil,
-        modifier = Modifier.padding(top = 10.dp, start = 4.dp),
-    )
+    if (perfect > 0) {
+        Text(
+            s.perfectDays(perfect),
+            style = MaterialTheme.typography.titleMedium,
+            color = Ink.pencil,
+            modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+        )
+    }
+    // Leyenda del balance, solo con la semana cerrada y si hay alguna marca que explicar.
+    if (!data.isWeekClosed(weekStart, today)) return
+    val verdicts = habits.mapNotNull { data.weekVerdict(it, weekStart) }.toSet()
+    if (verdicts.isEmpty()) return
+    FlowRow(
+        Modifier.padding(top = 6.dp, start = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (WeekVerdict.GOOD in verdicts) LegendItem(s.legendGood) {
+            handBox(2.dp.toPx(), 2.dp.toPx(), size.width - 2.dp.toPx(), size.height - 2.dp.toPx(), 7, Ink.boxGreen, 1f)
+        }
+        if (WeekVerdict.LOW in verdicts) LegendItem(s.legendLow) {
+            dashedUnderline(4.dp.toPx(), size.width - 4.dp.toPx(), size.height * 0.6f, size.height * 0.28f, 7, Ink.markerOrange, 1f)
+        }
+    }
+}
+
+@Composable
+private fun LegendItem(text: String, sample: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
+    val k = LocalTextScale.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Canvas(Modifier.size(30.dp * k, 20.dp * k)) { sample() }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Ink.pencil)
+    }
 }
 
 @Composable

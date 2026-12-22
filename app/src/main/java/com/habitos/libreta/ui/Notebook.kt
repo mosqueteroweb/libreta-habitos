@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -53,8 +54,8 @@ object Ink {
     /** Lo elegido en Ajustes se marca con el mismo amarillo, opaco. */
     val chosen = Color(0xFFF0EC57)
     val green = Color(0xFF1E8E3E)
-    /** Rotuladores del balance de la semana: claros, para que el azul de encima se siga leyendo. */
-    val markerGreen = Color(0xB34CC26A)
+    /** Balance de la semana: recuadro verde a bolígrafo y subrayado naranja de rotulador, claro para que se lea el azul. */
+    val boxGreen = Color(0xFF2E9E4F)
     val markerOrange = Color(0xB3FF9A2E)
     val black = Color(0xFF1C1C1E)
     val pencil = Color(0xFF55595F)
@@ -221,10 +222,10 @@ fun DrawScope.highlighter(left: Float, top: Float, right: Float, bottom: Float, 
 }
 
 /**
- * Trazo de rotulador bajo una línea de texto, de [left] a [right] a la altura [y], dibujado
- * hasta [progress] (0..1). Grueso, con los extremos redondeados y un leve temblor de pulso.
+ * Trazo de rotulador discontinuo bajo una línea de texto, de [left] a [right] a la altura [y],
+ * dibujado hasta [progress] (0..1). Grueso, con los extremos redondeados y un leve temblor de pulso.
  */
-fun DrawScope.markerUnderline(left: Float, right: Float, y: Float, thickness: Float, seed: Int, color: Color, progress: Float) {
+fun DrawScope.dashedUnderline(left: Float, right: Float, y: Float, thickness: Float, seed: Int, color: Color, progress: Float) {
     if (progress <= 0f || right <= left) return
     val rnd = Random(seed)
     val end = left + (right - left) * progress
@@ -232,7 +233,42 @@ fun DrawScope.markerUnderline(left: Float, right: Float, y: Float, thickness: Fl
         moveTo(left, y + rnd.jitter(thickness * 0.15f))
         quadraticTo((left + end) / 2, y + rnd.jitter(thickness * 0.3f), end, y + rnd.jitter(thickness * 0.15f))
     }
-    drawPath(path, color, style = Stroke(thickness, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    // Los extremos redondeados alargan cada trazo medio grosor por cada lado: el hueco tiene que ser mayor.
+    val dashes = PathEffect.dashPathEffect(floatArrayOf(thickness * 1.3f, thickness * 2f))
+    drawPath(path, color, style = Stroke(thickness, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dashes))
+}
+
+/**
+ * Recuadro a bolígrafo alrededor de un texto: esquinas redondeadas, lados casi rectos con un leve
+ * temblor y el final pasando un poco del principio, como al cerrarlo a mano. Se dibuja hasta [progress].
+ */
+fun DrawScope.handBox(left: Float, top: Float, right: Float, bottom: Float, seed: Int, color: Color, progress: Float) {
+    if (progress <= 0f || right <= left || bottom <= top) return
+    val rnd = Random(seed)
+    val r = minOf(8.dp.toPx(), (bottom - top) / 3)
+    val j = 1.2.dp.toPx()
+    fun w() = rnd.jitter(j)
+    val path = Path().apply {
+        moveTo(left + r, top)
+        quadraticTo((left + right) / 2, top + w(), right - r, top + w())
+        quadraticTo(right, top, right + w(), top + r)
+        quadraticTo(right + w(), (top + bottom) / 2, right + w(), bottom - r)
+        quadraticTo(right, bottom, right - r, bottom + w())
+        quadraticTo((left + right) / 2, bottom + w(), left + r, bottom + w())
+        quadraticTo(left, bottom, left + w(), bottom - r)
+        quadraticTo(left + w(), (top + bottom) / 2, left + w(), top + r)
+        // Cierra pasando un poco del principio, por la misma línea, sin piquito.
+        quadraticTo(left, top, left + r * 1.4f, top + j * 0.3f)
+    }
+    val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    if (progress >= 1f) {
+        drawPath(path, color, style = stroke)
+        return
+    }
+    val measure = PathMeasure().apply { setPath(path, false) }
+    val partial = Path()
+    measure.getSegment(0f, measure.length * progress, partial, true)
+    drawPath(partial, color, style = stroke)
 }
 
 /** ✓ a mano, trazado hasta [progress] (0..1). */

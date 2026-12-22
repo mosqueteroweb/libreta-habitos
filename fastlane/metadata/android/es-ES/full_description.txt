@@ -2,7 +2,7 @@ Una fila por hábito y una columna por día, de lunes a domingo. Marcas cada cas
 
 <ul>
 <li>Widget para el escritorio que se adapta al tamaño: resumen del día, lista de hoy o la semana entera, y se marca tocando.</li>
-<li>Al cerrar la semana, los hábitos se subrayan en verde (5 días o más) o en naranja (3 o menos).</li>
+<li>Al cerrar la semana, los hábitos de 5 días o más llevan un recuadro verde, y los de 3 o menos, un subrayado naranja discontinuo.</li>
 <li>Estadísticas cuando quieras verlas: rachas, porcentajes y las últimas 12 semanas.</li>
 <li>Letra manuscrita, muy legible o la del móvil, en varios tamaños y con negrita.</li>
 <li>Papel nocturno con el modo oscuro y recordatorio diario opcional.</li>
